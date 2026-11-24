@@ -3,7 +3,7 @@ name = "cs433-compute-limited-llm"
 version = "0.1.0"
 description = "CS-433 Project 2 (Option A): compute-limited LLM training for math and code, adapted from nanochat"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.14"
 dependencies = [
     "filelock>=3.19.0",
     "kernels>=0.11.7",
@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "ipykernel>=7.1.0",
     "matplotlib>=3.10.8",
+    "questionary>=2.0.0",
 ]
 
 # target torch to cuda 12.8 or CPU
