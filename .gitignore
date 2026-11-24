@@ -7,3 +7,7 @@ submission*/
 .env
 .DS_Store
 .pytest_cache/
+
+nanochat_output
+.python-version
+.idea
