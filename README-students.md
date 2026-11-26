@@ -7,7 +7,8 @@
 
 ```zsh
 # Install uv and select suitable python version (ideally 3.13)
-uv sync
+uv venv --python $(pyenv which python)
+uv sync --dev
 
 # Nanochat folder setup
 mkdir nanochat_output
