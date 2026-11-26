@@ -1,0 +1,8 @@
+{
+  "comment": "Baseline with 50:25:25 split",
+  "sources": {
+    "fineweb": 0.5,
+    "finemath": 0.25,
+    "codeparrot": 0.25
+  }
+}
