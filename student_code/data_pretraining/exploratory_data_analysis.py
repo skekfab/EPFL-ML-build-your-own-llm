@@ -173,7 +173,7 @@ def show_conversation_sample(conv: dict, i: int, total: int) -> None:
 # -----------------------------------------------------------------------------
 # Main
 
-def _browse(name: str, kind: str, seed: int, interactive: bool) -> str:
+def _browse(name: str, kind: str, seed: int) -> str:
     """Browse samples from one dataset. Returns 'back' or 'quit'."""
     print(f"\nIndexing '{name}' [{kind}] (reading metadata only, no text loaded)...")
 
@@ -185,11 +185,7 @@ def _browse(name: str, kind: str, seed: int, interactive: bool) -> str:
         print(f"Found {total:,} documents.")
         for i, doc in enumerate(pretrain_index, 1):
             show_pretrain_sample(fetch_text(doc), i, total)
-            choices = ["Next sample"]
-            if interactive:
-                choices.append("Back to selection")
-            choices.append("Quit")
-            action = questionary.select(f"Sample {i:,} / {total:,}", choices=choices).ask()
+            action = questionary.select(f"Sample {i:,} / {total:,}", choices=["Next sample", "Back to selection", "Quit"]).ask()
             if action is None or action == "Quit":
                 return "quit"
             if action == "Back to selection":
@@ -202,11 +198,7 @@ def _browse(name: str, kind: str, seed: int, interactive: bool) -> str:
         print(f"Found {total:,} conversations.")
         for i, doc in enumerate(conv_index, 1):
             show_conversation_sample(fetch_conversation(doc), i, total)
-            choices = ["Next sample"]
-            if interactive:
-                choices.append("Back to selection")
-            choices.append("Quit")
-            action = questionary.select(f"Sample {i:,} / {total:,}", choices=choices).ask()
+            action = questionary.select(f"Sample {i:,} / {total:,}", choices=["Next sample", "Back to selection", "Quit"]).ask()
             if action is None or action == "Quit":
                 return "quit"
             if action == "Back to selection":
@@ -231,11 +223,12 @@ def _build_choices(pretrain_sources, sft_sources, rl_sources) -> list:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Browse random samples from any dataset.")
-    parser.add_argument("--source", type=str, default=None, help="source name (skips interactive selection)")
-    parser.add_argument("--kind", type=str, default=None, choices=["pretrain", "sft", "rl"],
-                        help="dataset kind (required when --source is set)")
     parser.add_argument("--seed", type=int, default=42, help="random seed")
+    parser.add_argument("--path", type=str, default=None, help="path to the data directory (overrides NANOCHAT_BASE_DIR env variable)")
     args = parser.parse_args()
+
+    if args.path is not None:
+        os.environ["NANOCHAT_BASE_DIR"] = os.path.abspath(args.path)
 
     pretrain_sources = list_sources()
     sft_sources = list_sft_sources()
@@ -245,34 +238,15 @@ def main() -> None:
         print("No built sources found. Run: python -m scripts.prepare_data --config <config>")
         sys.exit(1)
 
-    if args.source:
-        name = args.source
-        kind = args.kind
-        if kind is None:
-            if name in pretrain_sources:
-                kind = "pretrain"
-            elif name in sft_sources:
-                kind = "sft"
-            elif name in rl_sources:
-                kind = "rl"
-            else:
-                print(f"Source '{name}' not found. Use --kind to specify pretrain/sft/rl.")
-                sys.exit(1)
-        valid = {"pretrain": pretrain_sources, "sft": sft_sources, "rl": rl_sources}
-        if name not in valid[kind]:
-            print(f"Source '{name}' ({kind}) not found.")
-            sys.exit(1)
-        _browse(name, kind, args.seed, interactive=False)
-    else:
-        choices = _build_choices(pretrain_sources, sft_sources, rl_sources)
-        while True:
-            result = questionary.select("Select a dataset:", choices=choices).ask()
-            if result is None:
-                break
-            name, kind = result
-            outcome = _browse(name, kind, args.seed, interactive=True)
-            if outcome == "quit":
-                break
+    choices = _build_choices(pretrain_sources, sft_sources, rl_sources)
+    while True:
+        result = questionary.select("Select a dataset:", choices=choices).ask()
+        if result is None:
+            break
+        name, kind = result
+        outcome = _browse(name, kind, args.seed)
+        if outcome == "quit":
+            break
 
     print("\nDone.")
 

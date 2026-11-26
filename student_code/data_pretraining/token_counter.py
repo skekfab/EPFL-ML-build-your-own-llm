@@ -10,6 +10,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dataclasses import dataclass
 from multiprocessing import Pool, cpu_count
@@ -119,26 +120,25 @@ def count_tokens(sources: list[str], workers: int, progress_steps: int = 100) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Count tokens in pretraining datasets.")
-    parser.add_argument("--sources", type=str, default=None,
-                        help="comma-separated source names (skips interactive selection)")
     parser.add_argument("--workers", type=int, default=min(cpu_count(), 8),
                         help="worker processes (default: min(cpu_count, 8))")
+    parser.add_argument("--path", type=str, default=None, help="path to the data directory (overrides NANOCHAT_BASE_DIR)")
     args = parser.parse_args()
+
+    if args.path is not None:
+        os.environ["NANOCHAT_BASE_DIR"] = os.path.abspath(args.path)
 
     available = list_sources()
     if not available:
         print("No built sources found. Run: python -m scripts.prepare_data --config <config>")
         sys.exit(1)
 
-    if args.sources:
-        selected = [s.strip() for s in args.sources.split(",")]
-    else:
-        selected = questionary.checkbox(
-            "Select pretraining sources to count:",
-            choices=available,
-        ).ask()
-        if not selected:
-            sys.exit(0)
+    selected = questionary.checkbox(
+        "Select pretraining sources to count:",
+        choices=available,
+    ).ask()
+    if not selected:
+        sys.exit(0)
 
     unknown = [s for s in selected if s not in available]
     if unknown:
