@@ -1,8 +1,16 @@
 #!/bin/bash
+# Generic script for pretraining experiments
+# Source this from an experiment script after setting:
+#   DATA_CONFIG      - path to data preparation config JSON
+#   PRETRAIN_MIXTURE - path to or string for pretraining mixture
+#   SFT_MIXTURE      - mixture string for SFT
+#   NUM_ITERATIONS   - number of pretraining iterations
+
 ###########################################
 # Logistical stuff (copied from baseline) #
 ###########################################
 set -e
+
 export OMP_NUM_THREADS=1
 export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-$HOME/.cache/nanochat}"
 NPROC="${NPROC:-1}"
@@ -15,7 +23,11 @@ mkdir -p "$NANOCHAT_BASE_DIR"
 # Python environment (uv)
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
-uv sync --extra gpu
+if [[ "$(uname)" == "Darwin" ]]; then
+    uv sync
+else
+    uv sync --extra gpu
+fi
 source .venv/bin/activate
 
 if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPROC -m"; SEP="--"; else LAUNCH="python -m"; SEP=""; fi
@@ -25,7 +37,7 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 # Our workflow #
 ################
 # 1. Load all data
-python -m scripts.prepare_data --config configs/data/all_available_data.json
+python -m scripts.prepare_data --config "$DATA_CONFIG"
 
 # 2. Train tokenizer
 python -m scripts.tok_train
@@ -34,15 +46,28 @@ python -m scripts.tok_train
 # 3.48B tokens / 32 batch size = 108.750 iterations
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
-    --mixture=configs/mixtures/pretraining_experiments/baseline_50_25_25.json \
-    --num-iterations=108750 \
+    --mixture="$PRETRAIN_MIXTURE" \
+    --num-iterations=$NUM_ITERATIONS \
     --device-batch-size=32 \
     --model-tag=$TAG --run=$WANDB_RUN
 
 # 4. SFT
+# Baseline
+#   d12
+#   110M parameters
+#   3.45 * 10^16 FLOP
+#   0.0446B token (3,45*10^16)/(6*(110*10^6 + 2*12*64*12*1024)
+
+# Small scale
+#   d4
+#   11.458M parameter
+#   0.90 * 10^16 FLOP
+#   0.0495B token (0.90*10^16)/(6*(11.458*10^6 + 2*12*64*12*1024))
+#   -> scale factors of datasets by 1.11
+
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:1,mbpp:2,tinygsm:0.25,smoltalk:0.25" \
+    --mixture="$SFT_MIXTURE" \
     --device-batch-size=32 \
     --val-every=0 --save-every=25 \
     --run=$WANDB_RUN
@@ -54,4 +79,4 @@ $LAUNCH scripts.chat_sft $SEP \
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
 
 # Package like submission
-python -m scripts.make_submission --model sft:$SFT_TAG --runner runs/pretraining_experiments/small_scale_experiment.sh --out submission_baseline
+python -m scripts.make_submission --model sft:$SFT_TAG --runner "$EXPERIMENT_SCRIPT" --out submission_${TAG}

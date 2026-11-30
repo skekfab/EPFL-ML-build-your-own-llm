@@ -1,0 +1,14 @@
+{
+  "comment": "Pretraining experiment dataset baseline",
+  "pretrain": {
+    "fineweb":    {"registry": "fineweb"},
+    "finemath":   {"registry": "finemath"},
+    "codeparrot": {"registry": "codeparrot"}
+  },
+  "sft": {
+    "gsm8k":      {"registry": "gsm8k"},
+    "mbpp":       {"registry": "mbpp"},
+    "tinygsm":    {"registry": "tinygsm"},
+    "smoltalk":   {"registry": "smoltalk"}
+  }
+}
