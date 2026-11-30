@@ -37,7 +37,17 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 # Our workflow #
 ################
 # 1. Load all data
-python -m scripts.prepare_data --config "$DATA_CONFIG"
+# Build the data on local NVMe (/tmp) to avoid long access times and then copy over to /scratch once finished
+_PERSISTENT_NANOCHAT="$NANOCHAT_BASE_DIR"
+if [ -d "$_PERSISTENT_NANOCHAT/data" ]; then
+    echo "Data already built, reusing $NANOCHAT_BASE_DIR"
+else
+    _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
+    export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
+    python -m scripts.prepare_data --config "$DATA_CONFIG"
+    rsync -a "$_LOCAL_NANOCHAT/" "$_PERSISTENT_NANOCHAT/"
+    export NANOCHAT_BASE_DIR="$_PERSISTENT_NANOCHAT"
+fi
 
 # 2. Train tokenizer
 python -m scripts.tok_train
