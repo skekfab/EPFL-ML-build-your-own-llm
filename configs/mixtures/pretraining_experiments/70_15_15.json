@@ -1,0 +1,8 @@
+{
+  "comment": "70:15:15 split",
+  "sources": {
+    "fineweb": 0.7,
+    "finemath": 0.15,
+    "codeparrot": 0.15
+  }
+}

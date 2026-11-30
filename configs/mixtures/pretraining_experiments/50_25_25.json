@@ -1,5 +1,5 @@
 {
-  "comment": "Baseline with 50:25:25 split",
+  "comment": "50:25:25 split",
   "sources": {
     "fineweb": 0.5,
     "finemath": 0.25,

@@ -47,7 +47,7 @@ python -m scripts.tok_train
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=$NUM_ITERATIONS \
+    --num-iterations=108750 \
     --device-batch-size=32 \
     --model-tag=$TAG --run=$WANDB_RUN
 
@@ -67,7 +67,7 @@ $LAUNCH scripts.base_train $SEP \
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="$SFT_MIXTURE" \
+    --mixture="gsm8k:4.44,mbpp:8.88,tinygsm:1.11,smoltalk:1.11" \
     --device-batch-size=32 \
     --val-every=0 --save-every=25 \
     --run=$WANDB_RUN
