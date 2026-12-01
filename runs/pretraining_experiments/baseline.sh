@@ -15,5 +15,5 @@ WANDB_RUN="${WANDB_RUN:-pretraining_experiments-baseline_100_0_0}"
 # Use one directory for each data config to avoid re-building all the time
 export NANOCHAT_BASE_DIR="/scratch/izar/${USER}/pretraining_experiments/plain/nanochat"
 
-_PROJ="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
 source "$_PROJ/runs/pretraining_experiments/template.sh"
