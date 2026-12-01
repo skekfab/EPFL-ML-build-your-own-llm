@@ -5,7 +5,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --time=3:00:00
 #SBATCH --account=cs-433
-#SBATCH --output=runs/pretraining_experiments/plain_70_15_15_%j.out
+#SBATCH --output=../runs/pretraining_experiments/plain_70_15_15_%j.out
 
 EXPERIMENT_SCRIPT="$(realpath "$0")"
 DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
@@ -15,4 +15,5 @@ WANDB_RUN="${WANDB_RUN:-pretraining_experiments-plain_70_15_15}"
 # Use one directory for each data config to avoid re-building all the time
 export NANOCHAT_BASE_DIR="/scratch/izar/${USER}/pretraining_experiments/plain/nanochat"
 
-source "$(dirname "$0")/template.sh"
+_PROJ="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+source "$_PROJ/runs/pretraining_experiments/template.sh"

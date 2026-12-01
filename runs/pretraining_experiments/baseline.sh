@@ -5,7 +5,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --time=3:00:00
 #SBATCH --account=cs-433
-#SBATCH --output=runs/pretraining_experiments/plain_100_0_0_%j.out
+#SBATCH --output=../runs/pretraining_experiments/baseline_%j.out
 
 EXPERIMENT_SCRIPT="$(realpath "$0")"
 DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
