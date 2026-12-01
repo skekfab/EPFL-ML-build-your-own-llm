@@ -68,11 +68,11 @@ if [ ! -d "$NANOCHAT_BASE_DIR/tokenizer" ]; then
 fi
 
 # 3. Pretrain
-# 3.48B tokens / 32 batch size = 108.750 iterations
+# 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=108750 \
+    --num-iterations=13275 \
     --device-batch-size=32 \
     --model-tag=$TAG --run=$WANDB_RUN
 
