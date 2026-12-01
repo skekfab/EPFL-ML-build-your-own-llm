@@ -23,9 +23,6 @@ SFT_TAG="${SFT_TAG:-${TAG}_sft}"       # tag of the SFT checkpoint
 HOME_RESULTS="$HOME/results/pretraining_experiments"
 mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
 
-# The Nvidia V100 on the izar cluster only supports flash attention with bfloat16
-export NANOCHAT_DTYPE=bfloat16
-
 # Python environment (uv)
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
