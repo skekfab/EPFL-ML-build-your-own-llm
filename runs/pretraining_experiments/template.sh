@@ -50,7 +50,20 @@ else
 fi
 
 # 2. Train tokenizer
-python -m scripts.tok_train
+# tok_train requires fineweb built with {"registry": "fineweb", "num_shards": 4}
+# (configs/data/baseline.json), which may differ from the experiment's fineweb spec.
+# Build it once in a shared sibling directory and copy the result to each experiment.
+_TOK_NANOCHAT="${TOKENIZER_NANOCHAT:-$(dirname "$NANOCHAT_BASE_DIR")/tok}"
+if [ ! -d "$NANOCHAT_BASE_DIR/tokenizer" ]; then
+    if [ ! -d "$_TOK_NANOCHAT/tokenizer" ]; then
+        _SAVE_NANOCHAT="$NANOCHAT_BASE_DIR"
+        export NANOCHAT_BASE_DIR="$_TOK_NANOCHAT"
+        python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
+        python -m scripts.tok_train
+        export NANOCHAT_BASE_DIR="$_SAVE_NANOCHAT"
+    fi
+    cp -r "$_TOK_NANOCHAT/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+fi
 
 # 3. Pretrain
 # 3.48B tokens / 32 batch size = 108.750 iterations
