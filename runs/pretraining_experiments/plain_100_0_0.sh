@@ -7,7 +7,7 @@
 #SBATCH --account=cs-433
 #SBATCH --output=/home/%u/results/pretraining_experiments/logs/plain_100_0_0_%j.out
 
-TAG="baseline_100_0_0"
+TAG="plain_100_0_0"
 WANDB_RUN="${WANDB_RUN:-pretraining_experiments-$TAG}"
 
 # Use one directory for each data config to avoid re-building all the time
