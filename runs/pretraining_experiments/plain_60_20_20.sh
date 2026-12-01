@@ -3,7 +3,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=32G
 #SBATCH --gres=gpu:1
-#SBATCH --time=3:00:00
+#SBATCH --time=12:00:00
 #SBATCH --account=cs-433
 #SBATCH --output=../runs/pretraining_experiments/plain_60_20_20_%j.out
 
