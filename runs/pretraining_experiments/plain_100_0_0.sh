@@ -5,15 +5,15 @@
 #SBATCH --gres=gpu:1
 #SBATCH --time=12:00:00
 #SBATCH --account=cs-433
-#SBATCH --output=../runs/pretraining_experiments/baseline_%j.out
+#SBATCH --output=/home/%u/results/pretraining_experiments/logs/plain_100_0_0_%j.out
 
-EXPERIMENT_SCRIPT="$(realpath "$0")"
-DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
-PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/100_0_0.json"
+TAG="baseline_100_0_0"
+WANDB_RUN="${WANDB_RUN:-pretraining_experiments-$TAG}"
 
-WANDB_RUN="${WANDB_RUN:-pretraining_experiments-baseline_100_0_0}"
 # Use one directory for each data config to avoid re-building all the time
 export NANOCHAT_BASE_DIR="/scratch/izar/${USER}/pretraining_experiments/plain/nanochat"
+DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
+PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/100_0_0.json"
 
 if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
 source "$_PROJ/runs/pretraining_experiments/template.sh"
