@@ -57,9 +57,11 @@ _TOK_NANOCHAT="${TOKENIZER_NANOCHAT:-$(dirname "$NANOCHAT_BASE_DIR")/tok}"
 if [ ! -d "$NANOCHAT_BASE_DIR/tokenizer" ]; then
     if [ ! -d "$_TOK_NANOCHAT/tokenizer" ]; then
         _SAVE_NANOCHAT="$NANOCHAT_BASE_DIR"
-        export NANOCHAT_BASE_DIR="$_TOK_NANOCHAT"
+        _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
+        export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
         python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
         python -m scripts.tok_train
+        rsync -a "$_TOK_LOCAL/" "$_TOK_NANOCHAT/"
         export NANOCHAT_BASE_DIR="$_SAVE_NANOCHAT"
     fi
     cp -r "$_TOK_NANOCHAT/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
