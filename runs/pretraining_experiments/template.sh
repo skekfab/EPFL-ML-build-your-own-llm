@@ -11,10 +11,13 @@
 ###########################################
 set -e
 
-export OMP_NUM_THREADS=1
-export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-$HOME/.cache/nanochat}"
-mkdir -p "$NANOCHAT_BASE_DIR"
+# Asser the required directories are provided
+: "${NANOCHAT_BASE_DIR:?NANOCHAT_BASE_DIR must be set}"
+: "${NANOCHAT_DATA_DIR:?NANOCHAT_DATA_DIR must be set}"
+: "${NANOCHAT_TOKENIZER_DIR:?NANOCHAT_TOKENIZER_DIR must be set}"
+mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
+export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
 WANDB_RUN="${WANDB_RUN:-dummy}"
 TAG="${TAG:-pretraining_experiments}"  # tag of the base checkpoint
@@ -39,36 +42,40 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # Our workflow #
 ################
-# 1. Load all data
-# Build the data on local NVMe (/tmp) to avoid long access times and then copy over to /scratch once finished
-_PERSISTENT_NANOCHAT="$NANOCHAT_BASE_DIR"
-if [ -d "$_PERSISTENT_NANOCHAT/data" ]; then
-    echo "Data already built, reusing $NANOCHAT_BASE_DIR"
+# 1. Train tokenizer
+# If the tokenizer does not yet exist, build locally and copy over
+if [ -d "$NANOCHAT_TOKENIZER_DIR/tokenizer" ]; then
+    echo "Tokenizer already built, reusing $NANOCHAT_TOKENIZER_DIR"
 else
-    _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
-    export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data --config "$DATA_CONFIG"
-    rsync -a "$_LOCAL_NANOCHAT/" "$_PERSISTENT_NANOCHAT/"
-    export NANOCHAT_BASE_DIR="$_PERSISTENT_NANOCHAT"
+    _ORIG_BASE="$NANOCHAT_BASE_DIR"
+    _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
+    export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
+    python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
+    python -m scripts.tok_train
+    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
+    rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
 fi
 
-# 2. Train tokenizer
-# Check if tokenizer already exists in project dir
-_TOK_NANOCHAT="${TOKENIZER_NANOCHAT:-$(dirname "$NANOCHAT_BASE_DIR")/tokenizer}"
-if [ ! -d "$NANOCHAT_BASE_DIR/tokenizer" ]; then
-    # Check if tokenizer exists in shared tokenizer dir
-    if [ ! -d "$_TOK_NANOCHAT/tokenizer" ]; then
-        # If neither exist, rebuild
-        _SAVE_NANOCHAT="$NANOCHAT_BASE_DIR"
-        _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
-        export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
-        python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
-        python -m scripts.tok_train
-        rsync -a "$_TOK_LOCAL/" "$_TOK_NANOCHAT/"
-        export NANOCHAT_BASE_DIR="$_SAVE_NANOCHAT"
-    fi
-    cp -r "$_TOK_NANOCHAT/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+# Use symlink to include the tokenizer in the nanochat dir of the run
+ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+
+
+# 2. Load all data
+# If the data does not yet exist, build on local NVMe (/tmp) to avoid long access times and then copy over
+if [ -d "$NANOCHAT_DATA_DIR/data" ]; then
+    echo "Data already built, reusing $NANOCHAT_DATA_DIR"
+else
+    _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
+    _ORIG_BASE="$NANOCHAT_BASE_DIR"
+    export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
+    python -m scripts.prepare_data --config "$DATA_CONFIG"
+    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
+    rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
 fi
+
+# Use symlink to include the data in the nanochat dir of the run
+ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
+
 
 # 3. Pretrain
 # 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
@@ -80,8 +87,10 @@ $LAUNCH scripts.base_train $SEP \
     --model-tag=$TAG --run=$WANDB_RUN
 rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$HOME_RESULTS/base_checkpoints/$TAG/"
 
+
 # 4. Evaluate pretrain
 $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$HOME_RESULTS/evaluation/${TAG}.json"
+
 
 # 5. SFT
 # Baseline
@@ -100,12 +109,18 @@ $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
     --mixture="gsm8k:4.44,mbpp:8.88,tinygsm:1.11,smoltalk:1.11" \
     --device-batch-size=32 \
-    --val-every=0 --save-every=25 \
+    --val-every=0 --save-every=250 \
     --run=$WANDB_RUN
-rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG/"
+# Only copy over the latest SFT checkpoint
+_SFT_CKPT_DIR="$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
+_LAST_STEP=$(ls "$_SFT_CKPT_DIR"/model_*.pt | sort | tail -1 | grep -o '[0-9]*' | tail -1)
+mkdir -p "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG"
+rsync -a "$_SFT_CKPT_DIR"/model_${_LAST_STEP}.pt "$_SFT_CKPT_DIR"/meta_${_LAST_STEP}.json "$_SFT_CKPT_DIR"/optim_${_LAST_STEP}_rank0.pt "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG/"
+
 
 # 6. Evaluate SFT
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output "$HOME_RESULTS/evaluation/${SFT_TAG}.json"
+
 
 # 7.  Package like submission
 python -m scripts.make_submission --model sft:$SFT_TAG --runner "$EXPERIMENT_SCRIPT" --out "$HOME_RESULTS/submissions/${TAG}"
