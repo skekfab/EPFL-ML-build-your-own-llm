@@ -2,10 +2,11 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=32G
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:2
 #SBATCH --time=12:00:00
 #SBATCH --account=cs-433
 #SBATCH --output=/home/%u/results/pretraining_experiments/logs/plain_50_25_25_%j.out
+export NPROC=2 # Use two GPUs (match with sbatch argument)
 
 TAG="plain_50_25_25"
 WANDB_RUN="${WANDB_RUN:-pretraining_experiments-$TAG}"
