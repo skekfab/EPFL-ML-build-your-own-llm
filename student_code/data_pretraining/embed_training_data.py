@@ -19,7 +19,7 @@ from model2vec import StaticModel
 from tqdm import tqdm
 
 MODEL_ID = "minishlab/blink-8M"
-DATA_BASE = os.path.join(os.path.dirname(__file__), "..", "..", "nanochat_output", "data")
+DATA_BASE = os.path.join(os.environ.get("NANOCHAT_BASE_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "nanochat_output")), "data")
 SOURCES = ["codeparrot", "finemath", "fineweb"]
 
 
