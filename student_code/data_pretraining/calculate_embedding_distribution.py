@@ -3,8 +3,8 @@ Calculate the distribution of cosine similarities between dataset documents
 and gold examples, then save a histogram with document and token counts per bin.
 
 For each document in the dataset, the script computes the average cosine
-similarity to all gold example embeddings. The resulting distribution is
-saved as a CSV with columns: bin_start, bin_end, count, token_count.
+similarity to the top-5 most similar gold example embeddings. The resulting
+distribution is saved as a CSV with columns: bin_start, bin_end, count, token_count.
 
 Usage:
     python student_code/data_pretraining/calculate_embedding_distribution.py \
@@ -14,7 +14,7 @@ Usage:
 
 import argparse
 import json
-import os
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,10 +22,13 @@ import pyarrow.parquet as pq
 from model2vec import StaticModel
 from tqdm import tqdm
 
+from nanochat.tokenizer import get_tokenizer
+
 MODEL_ID = "minishlab/blink-8M"
 
-_ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-SIMILARITIES_DIR = os.path.join(_ROOT, "student_data", "similarities")
+_ROOT = Path(__file__).parent / ".." / ".."
+SIMILARITIES_DIR = _ROOT / "student_data" / "similarities"
+BINS = np.linspace(-1.0, 1.0, 2001)  # 2000 buckets, 0.001 resolution
 
 
 def load_gold_texts(gold_path: str) -> list[str]:
@@ -54,13 +57,18 @@ def compute_similarities_and_tokens(
     all_sims: list[np.ndarray] = []
     all_token_counts: list[np.ndarray] = []
 
-    with tqdm(total=total_rows, unit="doc", desc=f"similarities ({os.path.basename(embeddings_path)})") as bar:
+    with tqdm(total=total_rows, unit="doc", desc=Path(embeddings_path).name) as bar:
         for batch in pf.iter_batches(columns=["text", "embedding"]):
             texts = batch.column("text").to_pylist()
             docs = np.array(batch.column("embedding").to_pylist(), dtype=np.float32)
             doc_norm = _normalize(docs)
+
+            # Calculate the cosine similarity (since all vectors are normalized, this is just the dot product)
+            # The similiarity to the gold examples is taken as the average similarity to the top 5 examples
+            k = 5
             sims = doc_norm @ gold_norm.T
-            all_sims.append(sims.mean(axis=1))
+            top_k = np.sort(sims, axis=1)[:, -k:]
+            all_sims.append(top_k.mean(axis=1))
 
             token_ids = tokenizer.encode(texts)
             all_token_counts.append(
@@ -71,22 +79,19 @@ def compute_similarities_and_tokens(
     return np.concatenate(all_sims), np.concatenate(all_token_counts)
 
 
-BINS = np.linspace(-1.0, 1.0, 201)  # 200 buckets, 0.01 resolution
-
-
 def save_histogram(
     embeddings_path: str,
     similarities: np.ndarray,
     token_counts: np.ndarray,
     output: str | None = None,
-) -> str:
+) -> Path:
     if output is not None:
-        out = output
-        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        out = Path(output)
+        out.parent.mkdir(parents=True, exist_ok=True)
     else:
-        os.makedirs(SIMILARITIES_DIR, exist_ok=True)
-        stem = os.path.splitext(os.path.basename(embeddings_path))[0]
-        out = os.path.join(SIMILARITIES_DIR, f"{stem}_histogram.csv")
+        SIMILARITIES_DIR.mkdir(parents=True, exist_ok=True)
+        stem = Path(embeddings_path).stem
+        out = SIMILARITIES_DIR / f"{stem}_histogram.csv"
 
     counts, _ = np.histogram(similarities, bins=BINS)
 
@@ -99,7 +104,7 @@ def save_histogram(
     np.savetxt(
         out, rows,
         delimiter=",",
-        fmt=["%.2f", "%.2f", "%d", "%d"],
+        fmt=["%.3f", "%.3f", "%d", "%d"],
         header="bin_start,bin_end,doc_count,token_count",
         comments="",
     )
@@ -139,14 +144,13 @@ def main() -> None:
     )
 
     print("Loading tokenizer...")
-    from nanochat.tokenizer import get_tokenizer
     tokenizer = get_tokenizer()
 
     similarities, token_counts = compute_similarities_and_tokens(
         args.embeddings, gold_embeddings, tokenizer
     )
 
-    label = os.path.splitext(os.path.basename(args.embeddings))[0]
+    label = Path(args.embeddings).stem
     print(f"\nSimilarity stats for '{label}':")
     print(f"  n={len(similarities):,}  min={similarities.min():.4f}  max={similarities.max():.4f}"
           f"  mean={similarities.mean():.4f}  std={similarities.std():.4f}")
