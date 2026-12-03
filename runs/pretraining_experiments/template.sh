@@ -19,6 +19,7 @@ mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
 export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
+NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
 WANDB_RUN="${WANDB_RUN:-dummy}"
 TAG="${TAG:-pretraining_experiments}"  # tag of the base checkpoint
 SFT_TAG="${SFT_TAG:-${TAG}_sft}"       # tag of the SFT checkpoint
@@ -50,7 +51,7 @@ else
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
     export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
-    python -m scripts.prepare_data_parallel --config configs/data/baseline.json --only fineweb
+    python -m scripts.prepare_data_parallel --config configs/data/baseline.json --only fineweb --num-workers "$NUM_WORKERS"
     python -m scripts.tok_train
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
@@ -68,7 +69,7 @@ else
     _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data_parallel --config "$DATA_CONFIG"
+    python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
 fi
