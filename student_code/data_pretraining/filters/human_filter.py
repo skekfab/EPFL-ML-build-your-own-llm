@@ -9,16 +9,16 @@ Returning true means keeping the document, false means it is removed.
 # Paywall and homework-aggregator signals that are junk regardless of dataset
 _PROMO_PAYWALL_MARKERS = [
     # Paywall markers
-    "Sign up to view", "sign up to access", "this preview", "Chegg", "Course Hero",
+    "Sign up to view", "sign up to access", "this preview",
     # Promo markers
     "click here", "buy now", "add to cart", "subscribe now",
     "free shipping", "limited time", "best price", "sign up for free",
     "follow us on", "like us on", "tweet this",
 ]
 
-###################
-# fineweb filters #
-###################
+##################
+# fineweb filter #
+##################
 _INFORMATIVE_MARKERS = [
     # factual / encyclopedic
     "according to", "is defined as", "refers to", "consists of",
@@ -64,9 +64,9 @@ def fineweb_filter(document: str, record) -> bool:
     return True
 
 
-####################
-# finemath filters #
-####################
+###################
+# finemath filter #
+###################
 _ADVANCED_LATEX = [
     "\\matrix", "\\displaystyle", "\\Rightarrow", "\\binom", "\\partial", "\\int", "\\sum", "\\prod", "\\lim",
     "\\infty", "\\forall", "\\exists", "\\subset", "\\frac{d", "\\begin{align", "\\begin{equation", "\\left",
@@ -87,7 +87,7 @@ _UNSUITED_MATH_SITES = [
 ]
 
 
-def finemath_filter(document: str, record) -> bool:
+def finemath_filter(document: str, _record) -> bool:
     # Avoid too short or too long documents
     if len(document) < 500 or 15000 < len(document):
         return False
@@ -111,10 +111,10 @@ def finemath_filter(document: str, record) -> bool:
     return True
 
 
-######################
-# codeparrot filters #
-######################
-def codeparrot_filter(document: str, record) -> bool:
+#####################
+# codeparrot filter #
+#####################
+def codeparrot_filter(document: str, _record) -> bool:
     # Ensure we have some function definition
     if not "def " in document:
         return False
