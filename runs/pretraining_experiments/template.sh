@@ -50,7 +50,7 @@ else
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
     export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
-    python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
+    python -m scripts.prepare_data_parallel --config configs/data/baseline.json --only fineweb
     python -m scripts.tok_train
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
@@ -68,7 +68,7 @@ else
     _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data --config "$DATA_CONFIG"
+    python -m scripts.prepare_data_parallel --config "$DATA_CONFIG"
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
 fi
