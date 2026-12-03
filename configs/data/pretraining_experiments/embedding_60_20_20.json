@@ -1,0 +1,14 @@
+{
+  "comment": "Pretraining experiment dataset with manual filtering. This config also applies a filter to codeparrot",
+  "pretrain": {
+    "fineweb":    {"registry": "fineweb", "filter": "student_code.data_pretraining.filters.embedding_filter_60_20_20:fineweb_filter"},
+    "finemath":   {"registry": "finemath", "filter": "student_code.data_pretraining.filters.embedding_filter_60_20_20:finemath_filter"},
+    "codeparrot": {"registry": "codeparrot", "filter": "student_code.data_pretraining.filters.embedding_filter_60_20_20:codeparrot_filter"}
+  },
+  "sft": {
+    "gsm8k":      {"registry": "gsm8k"},
+    "mbpp":       {"registry": "mbpp"},
+    "tinygsm":    {"registry": "tinygsm"},
+    "smoltalk":   {"registry": "smoltalk"}
+  }
+}
