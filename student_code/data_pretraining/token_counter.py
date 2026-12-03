@@ -84,7 +84,7 @@ def count_tokens(sources: list[str], workers: int, progress_steps: int = 100) ->
         src_docs = sum(t.n_rows for t in src_tasks)
         print(f"  {src:20s}  {len({t.file for t in src_tasks})} files  "
               f"{len(src_tasks)} row groups  {src_docs:>10,} docs")
-    print(f"\n  Workers : {workers}  ×  {tiktoken_threads} tiktoken threads\n")
+    print(f"\n  Workers : {workers}  ×  {tiktoken_threads} tokenizer threads\n")
 
     # batch row groups into ~progress_steps chunks to bound overhead and progress-bar resolution
     rg_pairs = [(t.file, t.row_group) for t in tasks]
