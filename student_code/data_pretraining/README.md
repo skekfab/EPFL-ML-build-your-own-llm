@@ -15,6 +15,9 @@ python -m student_code.data_pretraining.exploratory_data_analysis --path nanocha
 # [Optional] count the tokens of the pretraining datasets in `<nanochat-dir>/data`
 python -m student_code.data_pretraining.token_counter --path nanochat_output
 
+# Gold example selection
+python -m student_code.data_pretraining.gold_example_selection --source fineweb
+
 # Build embeddings
 python -m student_code.data_pretraining.embed_training_data \
     --source codeparrot \
@@ -25,9 +28,14 @@ python -m student_code.data_pretraining.calculate_embedding_distribution \
     --embeddings student_data/embeddings/codeparrot_embeddings.parquet \
     --gold student_data/gold_examples/gold_examples__codeparrot.json
 
-# Plot embedding distribution
+# [Optional] plot embedding distribution
 python -m student_code.data_pretraining.plot_embedding_distribution \
     --sim-dir student_data/similarities \
     --lower-bound 0 \
     --output student_data/similarities/similarity_distribution.pdf
+
+# Calculate required similarity thresholds for each dataset
+python -m student_code.data_pretraining.calculate_embedding_thresholds \
+    --total-tokens 5.72B \
+    --fineweb 70 --finemath 15 --codeparrot 15
 ```
