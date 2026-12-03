@@ -23,10 +23,3 @@ finemath_filter = EmbeddingFilter(
     gold_examples=_GOLD_EXAMPLES / "gold_examples__finemath.json",
     embedding_model=_model,
 )
-
-codeparrot_filter = EmbeddingFilter(
-    threshold=0.307,
-    k=5,
-    gold_examples=_GOLD_EXAMPLES / "gold_examples__codeparrot.json",
-    embedding_model=_model,
-)
