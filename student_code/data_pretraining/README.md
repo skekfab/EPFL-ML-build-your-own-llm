@@ -4,6 +4,8 @@ The directory contains some scripts used for the analysis of which pretraining d
 output from others, it is recommended to stick to the suggested order below.
 
 ```zsh
+export NANOCHAT_BASE_DIR=<your-path>
+
 # Download all data
 python -m scripts.prepare_data --config configs/data/all_available_data.json
 

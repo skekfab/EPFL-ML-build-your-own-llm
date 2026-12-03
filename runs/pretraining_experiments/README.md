@@ -18,14 +18,14 @@ sbatch runs/pretraining_experiments/plain_70_15_15.sh
 sbatch runs/pretraining_experiments/plain_60_20_20.sh
 sbatch runs/pretraining_experiments/plain_50_25_25.sh
 
+# Get an interactive shell
+srun --ntasks=1 --cpus-per-task=16 --mem=32G --gres=gpu:2 --time=2:00:00 --account=cs-433 --pty bash
+bash runs/pretraining_experiments/plain_100_0_0.sh
 
-squeue -u $USER
+# Get information about the job(s)
+squeue -u $USER --start
 squeue --job 3271292 --Format="JobID:10,Partition:10,Name:30,UserName:10,State:10,TimeUsed:10,TimeLimit:12,Reason:30"
 scancel 3271201
-
-# Get an interactive shell
-srun --ntasks=1 --cpus-per-task=16 --mem=32G --gres=gpu:1 --time=12:00:00 --account=cs-433 --pty bash
-bash runs/pretraining_experiments/plain_100_0_0.sh
 ```
 
 ## Explanation of directory usage
