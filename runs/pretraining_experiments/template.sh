@@ -109,13 +109,9 @@ $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
     --mixture="gsm8k:4.44,mbpp:8.88,tinygsm:1.11,smoltalk:1.11" \
     --device-batch-size=32 \
-    --val-every=0 --save-every=250 \
+    --val-every=0 \
     --run=$WANDB_RUN
-# Only copy over the latest SFT checkpoint
-_SFT_CKPT_DIR="$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
-_LAST_STEP=$(ls "$_SFT_CKPT_DIR"/model_*.pt | sort | tail -1 | grep -o '[0-9]*' | tail -1)
-mkdir -p "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG"
-rsync -a "$_SFT_CKPT_DIR"/model_${_LAST_STEP}.pt "$_SFT_CKPT_DIR"/meta_${_LAST_STEP}.json "$_SFT_CKPT_DIR"/optim_${_LAST_STEP}_rank0.pt "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG/"
+rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG/"
 
 
 # 6. Evaluate SFT
