@@ -282,6 +282,10 @@ def describe():
 
 
 if __name__ == "__main__":
+    # forkserver avoids os.fork() from the main process, which is unsafe when threads
+    # hold filelocks (e.g. HuggingFace dataset cache). Must be set before any Pool is created.
+    import multiprocessing
+    multiprocessing.set_start_method("forkserver")
     parser = argparse.ArgumentParser(description="Build training data with the standard pipeline")
     parser.add_argument("--config", type=str, default=None, help="data config (json), see configs/data/")
     parser.add_argument("--only", type=str, default=None, help="comma-separated source names to build (default: all in the config)")
