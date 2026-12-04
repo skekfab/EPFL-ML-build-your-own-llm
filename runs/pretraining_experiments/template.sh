@@ -27,6 +27,9 @@ SFT_TAG="${SFT_TAG:-${TAG}_sft}"       # tag of the SFT checkpoint
 HOME_RESULTS="$HOME/results/pretraining_experiments"
 mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
 
+# Returns a unique path by appending _1, _2, ... if the path already exists.
+_unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
+
 # Python environment (uv)
 command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 [ -d ".venv" ] || uv venv
@@ -86,11 +89,11 @@ $LAUNCH scripts.base_train $SEP \
     --num-iterations=13275 \
     --device-batch-size=32 \
     --model-tag=$TAG --run=$WANDB_RUN
-rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$HOME_RESULTS/base_checkpoints/$TAG/"
+rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$(_unique "$HOME_RESULTS/base_checkpoints/$TAG")/"
 
 
 # 4. Evaluate pretrain
-$LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$HOME_RESULTS/evaluation/${TAG}.json"
+$LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESULTS/evaluation/${TAG}.json")"
 
 
 # 5. SFT
@@ -112,12 +115,12 @@ $LAUNCH scripts.chat_sft $SEP \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
-rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG/"
+rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$(_unique "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG")/"
 
 
 # 6. Evaluate SFT
-$LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output "$HOME_RESULTS/evaluation/${SFT_TAG}.json"
+$LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${SFT_TAG}.json")"
 
 
 # 7.  Package like submission
-python -m scripts.make_submission --model sft:$SFT_TAG --runner "$EXPERIMENT_SCRIPT" --out "$HOME_RESULTS/submissions/${TAG}"
+python -m scripts.make_submission --model sft:$SFT_TAG --runner "$EXPERIMENT_SCRIPT" --out "$(_unique "$HOME_RESULTS/submissions/${TAG}")"
