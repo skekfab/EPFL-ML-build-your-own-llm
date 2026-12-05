@@ -9,6 +9,8 @@
     "gsm8k":      {"registry": "gsm8k"},
     "mbpp":       {"registry": "mbpp"},
     "tinygsm":    {"registry": "tinygsm"},
+    "metamathqa": {"registry": "metamathqa"},
+    "magicoder":  {"registry": "magicoder"},
     "smoltalk":   {"registry": "smoltalk"}
   }
 }
