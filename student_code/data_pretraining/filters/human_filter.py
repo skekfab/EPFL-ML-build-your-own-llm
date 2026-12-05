@@ -25,7 +25,7 @@ def fineweb_filter(document: str, record) -> bool:
         return False
 
     # Avoid low quality english (score provided by fineweb)
-    if record["language_score"] < 0.9:
+    if record["language_score"] < 0.95:
         return False
 
     # Avoid typical negative markers
