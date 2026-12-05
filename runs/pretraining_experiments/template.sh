@@ -89,7 +89,6 @@ $LAUNCH scripts.base_train $SEP \
     --num-iterations=13275 \
     --device-batch-size=32 \
     --model-tag=$TAG --run=$WANDB_RUN
-rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$(_unique "$HOME_RESULTS/base_checkpoints/$TAG")/"
 
 
 # 4. Evaluate pretrain
@@ -106,21 +105,34 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 # Small scale
 #   d4
 #   11.458M parameter
-#   0.90 * 10^16 FLOP
-#   0.0495B token (0.90*10^16)/(6*(11.458*10^6 + 2*12*64*12*1024))
-#   -> scale factors of datasets by 1.11
+#   2.94 * 10^16  FLOP (So we have a 90:10 split between pretrain and SFT)
+#   0.1625B token (2.94*10^16)/(6*(11.458*10^6 + 2*12*64*12*1024))
+
+# Available datasets (SFT, train split)
+#   gsm8k         1.4M tokens     math
+#   metamathqa   58.9M tokens     math
+#   tinygsm     155.4M tokens     math (LLM-generated)
+#   magicoder    22.6M tokens     code
+#   mbpp          0.1M tokens     code
+#   smoltalk    438.1M tokens     generic chat
+
+# Distribution
+#   40/40/20 of math/code/generic
+#   Math: gsm8k (1 epoch) + metamathqa (1 epoch) + tinygsm (0.03 epoch)
+#   Code: magicoder + mbpp at equal epochs (2.86)
+#   Generic: smoltalk (0.07 epoch)
+
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:4.44,mbpp:8.88,tinygsm:1.11,smoltalk:1.11" \
+    --mixture="gsm8k:1.00,metamathqa:1.00,tinygsm:0.029,magicoder:2.86,mbpp:2.86,smoltalk:0.074" \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
-rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$(_unique "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG")/"
-
 
 # 6. Evaluate SFT
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${SFT_TAG}.json")"
 
 
-# 7.  Package like submission
-python -m scripts.make_submission --model sft:$SFT_TAG --runner "$EXPERIMENT_SCRIPT" --out "$(_unique "$HOME_RESULTS/submissions/${TAG}")"
+# 7. Copy model checkpoints to home dir (/scratch only keeps data for 30 days)
+rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$(_unique "$HOME_RESULTS/base_checkpoints/$TAG")/"
+rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$(_unique "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG")/"
