@@ -8,6 +8,6 @@ submission*/
 .DS_Store
 .pytest_cache/
 
-nanochat_output
+nanochat_output*
 .python-version
 .idea
