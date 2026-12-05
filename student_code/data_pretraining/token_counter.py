@@ -1,15 +1,16 @@
 """
-Count the total number of tokens in pretraining datasets using the project tokenizer.
+Count the total number of tokens in pretraining and SFT datasets using the project tokenizer.
 
-Work is distributed at row-group granularity (finer than file-level) for a smooth
-progress bar. MPS/GPU is not used — BPE tokenization is CPU-only.
+Pretraining work is distributed at row-group granularity; SFT at line-chunk granularity.
+MPS/GPU is not used — BPE tokenization is CPU-only.
 
 Usage:
-    python student_code/1-data-pretraining/token_counter.py
-    python student_code/1-data-pretraining/token_counter.py --sources finemath,codeparrot --workers 8
+    python -m student_code.data_pretraining.token_counter
+    python -m student_code.data_pretraining.token_counter --path nanochat_output --workers 8
 """
 
 import argparse
+import json
 import os
 import sys
 from dataclasses import dataclass
@@ -19,7 +20,10 @@ import pyarrow.parquet as pq
 import questionary
 from tqdm import tqdm
 
-from nanochat.dataset import list_sources, list_parquet_files
+from nanochat.dataset import (
+    list_sources, list_parquet_files,
+    list_sft_sources, list_jsonl_files,
+)
 
 
 @dataclass
@@ -27,10 +31,18 @@ class RowGroupTask:
     source: str
     file: str
     row_group: int
-    n_rows: int  # from metadata, used for progress accounting
+    n_rows: int
 
 
-def _build_tasks(sources: list[str]) -> list[RowGroupTask]:
+@dataclass
+class JsonlTask:
+    source: str
+    file: str
+    byte_offset: int
+    n_rows: int
+
+
+def _build_pretrain_tasks(sources: list[str]) -> list[RowGroupTask]:
     tasks = []
     for source in sources:
         for path in list_parquet_files(source, "train"):
@@ -45,6 +57,29 @@ def _build_tasks(sources: list[str]) -> list[RowGroupTask]:
     return tasks
 
 
+def _build_sft_tasks(sources: list[str], chunk_size: int = 5000) -> list[JsonlTask]:
+    tasks = []
+    for source in sources:
+        for path in list_jsonl_files(source, "train"):
+            with open(path, "rb") as f:
+                chunk_start = 0
+                count = 0
+                while True:
+                    line = f.readline()
+                    if not line:
+                        if count > 0:
+                            tasks.append(JsonlTask(source=source, file=path,
+                                                   byte_offset=chunk_start, n_rows=count))
+                        break
+                    count += 1
+                    if count == chunk_size:
+                        tasks.append(JsonlTask(source=source, file=path,
+                                               byte_offset=chunk_start, n_rows=count))
+                        chunk_start = f.tell()
+                        count = 0
+    return tasks
+
+
 _tokenizer = None  # one instance per worker process, loaded by the pool initializer
 
 
@@ -54,8 +89,7 @@ def _init_worker() -> None:
     _tokenizer = get_tokenizer()
 
 
-def _count_batch(args: tuple[list[tuple[str, int]], int]) -> dict[str, list[int]]:
-    """Worker: tokenize a batch of (file, row_group) pairs. Returns {source: [tokens, docs]}."""
+def _count_pretrain_batch(args: tuple[list[tuple[str, int]], int]) -> dict[str, list[int]]:
     assert _tokenizer is not None
     rg_list, tiktoken_threads = args
     result: dict[str, list[int]] = {}
@@ -69,83 +103,146 @@ def _count_batch(args: tuple[list[tuple[str, int]], int]) -> dict[str, list[int]
     return result
 
 
-def count_tokens(sources: list[str], workers: int, progress_steps: int = 100) -> None:
-    tasks = _build_tasks(sources)
-    if not tasks:
-        print("No parquet files found. Did you run prepare_data?")
-        sys.exit(1)
+def _count_sft_batch(args: tuple[list[tuple[str, int, int]], int]) -> dict[str, list[int]]:
+    assert _tokenizer is not None
+    task_list, _ = args
+    result: dict[str, list[int]] = {}
+    for path, byte_offset, n_rows in task_list:
+        source = os.path.basename(os.path.dirname(path))
+        with open(path, "rb") as f:
+            f.seek(byte_offset)
+            convs = [json.loads(f.readline()) for _ in range(n_rows)]
+        tokens = sum(len(_tokenizer.render_conversation(c)[0]) for c in convs)
+        entry = result.setdefault(source, [0, 0])
+        entry[0] += tokens
+        entry[1] += n_rows
+    return result
 
+
+def _run_pool(
+    tasks: list,
+    worker_fn,
+    workers: int,
+    tiktoken_threads: int,
+    desc: str,
+    sources: list[str],
+    progress_steps: int = 100,
+) -> dict[str, list[int]]:
     total_docs = sum(t.n_rows for t in tasks)
-    tiktoken_threads = max(1, cpu_count() // workers)
 
-    print()
-    for src in sources:
-        src_tasks = [t for t in tasks if t.source == src]
-        src_docs = sum(t.n_rows for t in src_tasks)
-        print(f"  {src:20s}  {len({t.file for t in src_tasks})} files  "
-              f"{len(src_tasks)} row groups  {src_docs:>10,} docs")
-    print(f"\n  Workers : {workers}  ×  {tiktoken_threads} tokenizer threads\n")
+    if isinstance(tasks[0], RowGroupTask):
+        items = [(t.file, t.row_group) for t in tasks]
+    else:
+        items = [(t.file, t.byte_offset, t.n_rows) for t in tasks]
 
-    # batch row groups into ~progress_steps chunks to bound overhead and progress-bar resolution
-    rg_pairs = [(t.file, t.row_group) for t in tasks]
-    n_batches = max(workers, min(progress_steps, len(rg_pairs)))
-    batch_size = max(1, len(rg_pairs) // n_batches)
-    batches = [rg_pairs[i:i + batch_size] for i in range(0, len(rg_pairs), batch_size)]
-
+    n_batches = max(workers, min(progress_steps, len(items)))
+    batch_size = max(1, len(items) // n_batches)
+    batches = [items[i:i + batch_size] for i in range(0, len(items), batch_size)]
     work = [(b, tiktoken_threads) for b in batches]
-    totals: dict[str, list[int]] = {s: [0, 0] for s in sources}  # [tokens, docs]
+
+    totals: dict[str, list[int]] = {s: [0, 0] for s in sources}
+    bar_fmt = "{l_bar}{bar}| {n_fmt}/{total_fmt} docs [{elapsed}<{remaining}, {rate_fmt}]{postfix}"
 
     with Pool(processes=workers, initializer=_init_worker) as pool:
-        bar_fmt = "{l_bar}{bar}| {n_fmt}/{total_fmt} docs [{elapsed}<{remaining}, {rate_fmt}]{postfix}"
-        with tqdm(total=total_docs, unit="doc", bar_format=bar_fmt, dynamic_ncols=True) as bar:
-            for batch_result in pool.imap_unordered(_count_batch, work):
+        with tqdm(total=total_docs, unit="doc", bar_format=bar_fmt,
+                  dynamic_ncols=True, desc=desc) as bar:
+            for batch_result in pool.imap_unordered(worker_fn, work):
                 batch_docs = 0
                 for src, (tokens, docs) in batch_result.items():
-                    totals[src][0] += tokens
-                    totals[src][1] += docs
+                    if src in totals:
+                        totals[src][0] += tokens
+                        totals[src][1] += docs
                     batch_docs += docs
                 bar.update(batch_docs)
                 bar.set_postfix({s: f"{totals[s][0] / 1e9:.3f}B" for s in sources})
 
+    return totals
+
+
+def count_tokens(pretrain_sources: list[str], sft_sources: list[str], workers: int) -> None:
+    tiktoken_threads = max(1, cpu_count() // workers)
+    all_totals: dict[str, dict[str, list[int]]] = {}
+
+    if pretrain_sources:
+        tasks = _build_pretrain_tasks(pretrain_sources)
+        if not tasks:
+            print("No parquet files found for selected pretraining sources.")
+        else:
+            print("\nPretraining:")
+            for src in pretrain_sources:
+                src_tasks = [t for t in tasks if t.source == src]
+                print(f"  {src:20s}  {len({t.file for t in src_tasks})} files  "
+                      f"{len(src_tasks)} row groups  {sum(t.n_rows for t in src_tasks):>10,} docs")
+            print(f"\n  Workers: {workers}  ×  {tiktoken_threads} tokenizer threads\n")
+            all_totals["Pretraining"] = _run_pool(
+                tasks, _count_pretrain_batch, workers, tiktoken_threads, "Pretraining", pretrain_sources,
+            )
+
+    if sft_sources:
+        tasks = _build_sft_tasks(sft_sources)
+        if not tasks:
+            print("No JSONL files found for selected SFT sources.")
+        else:
+            print("\nSFT:")
+            for src in sft_sources:
+                src_tasks = [t for t in tasks if t.source == src]
+                print(f"  {src:20s}  {len(src_tasks)} chunks  "
+                      f"{sum(t.n_rows for t in src_tasks):>10,} docs")
+            print(f"\n  Workers: {workers}  ×  {tiktoken_threads} tokenizer threads\n")
+            all_totals["SFT"] = _run_pool(
+                tasks, _count_sft_batch, workers, tiktoken_threads, "SFT", sft_sources,
+            )
+
     print()
-    grand_tokens, grand_docs = 0, 0
-    for src in sources:
-        t, d = totals[src]
-        grand_tokens += t
-        grand_docs += d
-        print(f"  {src:20s}  {t:>15,} tokens  ({t / 1e9:.3f}B)  avg {t / max(d, 1):,.0f} tok/doc")
-    if len(sources) > 1:
+    grand_tokens = 0
+    for kind, totals in all_totals.items():
+        kind_tokens = sum(v[0] for v in totals.values())
+        grand_tokens += kind_tokens
+        print(f"  ── {kind} ──")
+        for src, (t, d) in totals.items():
+            print(f"  {src:20s}  {t:>15,} tokens  ({t / 1e9:.3f}B)  avg {t / max(d, 1):,.0f} tok/doc")
+        if len(totals) > 1:
+            print(f"  {'subtotal':20s}  {kind_tokens:>15,} tokens  ({kind_tokens / 1e9:.3f}B)")
+        print()
+
+    if len(all_totals) > 1:
         print(f"  {'TOTAL':20s}  {grand_tokens:>15,} tokens  ({grand_tokens / 1e9:.3f}B)")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Count tokens in pretraining datasets.")
+    parser = argparse.ArgumentParser(description="Count tokens in pretraining and SFT datasets.")
     parser.add_argument("--workers", type=int, default=min(cpu_count(), 8),
                         help="worker processes (default: min(cpu_count, 8))")
-    parser.add_argument("--path", type=str, default=None, help="path to the data directory (overrides NANOCHAT_BASE_DIR)")
+    parser.add_argument("--path", type=str, default=None,
+                        help="path to the data directory (overrides NANOCHAT_BASE_DIR)")
     args = parser.parse_args()
 
     if args.path is not None:
         os.environ["NANOCHAT_BASE_DIR"] = os.path.abspath(args.path)
 
-    available = list_sources()
-    if not available:
+    pretrain_available = list_sources()
+    sft_available = list_sft_sources()
+
+    if not pretrain_available and not sft_available:
         print("No built sources found. Run: python -m scripts.prepare_data --config <config>")
         sys.exit(1)
 
-    selected = questionary.checkbox(
-        "Select pretraining sources to count:",
-        choices=available,
-    ).ask()
+    choices: list = []
+    if pretrain_available:
+        choices.append(questionary.Separator("── Pretraining ──"))
+        choices.extend(pretrain_available)
+    if sft_available:
+        choices.append(questionary.Separator("── SFT ──"))
+        choices.extend(sft_available)
+
+    selected = questionary.checkbox("Select sources to count:", choices=choices).ask()
     if not selected:
         sys.exit(0)
 
-    unknown = [s for s in selected if s not in available]
-    if unknown:
-        print(f"Unknown sources: {', '.join(unknown)}. Available: {', '.join(available)}")
-        sys.exit(1)
+    selected_pretrain = [s for s in selected if s in pretrain_available]
+    selected_sft = [s for s in selected if s in sft_available]
 
-    count_tokens(selected, args.workers)
+    count_tokens(selected_pretrain, selected_sft, args.workers)
 
 
 if __name__ == "__main__":
