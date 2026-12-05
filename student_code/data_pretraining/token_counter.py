@@ -20,10 +20,24 @@ import pyarrow.parquet as pq
 import questionary
 from tqdm import tqdm
 
-from nanochat.dataset import (
-    list_sources, list_parquet_files,
-    list_sft_sources, list_jsonl_files,
-)
+from nanochat.dataset import list_sources, list_parquet_files, data_dir
+
+
+def _sft_data_dir() -> str:
+    return os.path.join(data_dir(), "sft")
+
+
+def list_sft_sources() -> list[str]:
+    d = _sft_data_dir()
+    if not os.path.exists(d):
+        return []
+    return sorted(n for n in os.listdir(d) if os.path.exists(os.path.join(d, n, "manifest.json")))
+
+
+def list_jsonl_files(name: str, split: str) -> list[str]:
+    assert split in ("train", "val"), "split must be 'train' or 'val'"
+    path = os.path.join(_sft_data_dir(), name, f"{split}.jsonl")
+    return [path] if os.path.exists(path) else []
 
 
 @dataclass
