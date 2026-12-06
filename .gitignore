@@ -11,3 +11,9 @@ submission*/
 nanochat_output*
 .python-version
 .idea
+
+# Keep checkpoints only locally or on cluster
+student_results/pretraining_experiments/base_checkpoints
+!student_results/pretraining_experiments/base_checkpoints/README.md
+student_results/pretraining_experiments/chatsft_checkpoints
+!student_results/pretraining_experiments/chatsft_checkpoints/README.md
