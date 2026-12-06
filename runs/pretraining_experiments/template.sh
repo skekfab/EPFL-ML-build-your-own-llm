@@ -96,35 +96,33 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 
 
 # 5. SFT
-# Baseline
-#   d12
-#   110M parameters
-#   3.45 * 10^16 FLOP
-#   0.0446B token (3,45*10^16)/(6*(110*10^6 + 2*12*64*12*1024)
-
 # Small scale
 #   d4
 #   11.458M parameter
 #   2.94 * 10^16  FLOP (So we have a 90:10 split between pretrain and SFT)
-#   0.1625B token (2.94*10^16)/(6*(11.458*10^6 + 2*12*64*12*1024))
+#   0.361B token (2.94*10^16)/(6*(11.458*10^6 + 2*4*64*4*1024))
 
-# Available datasets (SFT, train split)
-#   gsm8k         1.4M tokens     math
-#   metamathqa   58.9M tokens     math
-#   tinygsm     155.4M tokens     math (LLM-generated)
-#   magicoder    22.6M tokens     code
-#   mbpp          0.1M tokens     code
-#   smoltalk    438.1M tokens     generic chat
+# Available SFT datasets SFT
+#   gsm8k         1.3M tokens     math (validation)
+#   metamathqa   52.9M tokens     math
+#   tinygsm     164.7M tokens     math (LLM-generated)
+#   magicoder    26.6M tokens     code
+#   mbpp          0.1M tokens     code (validation)
+#   smoltalk    382.1M tokens     generic chat
 
 # Distribution
-#   40/40/20 of math/code/generic
-#   Math: gsm8k (1 epoch) + metamathqa (1 epoch) + tinygsm (0.03 epoch)
-#   Code: magicoder + mbpp at equal epochs (2.86)
-#   Generic: smoltalk (0.07 epoch)
+#   33/33/33 of math/code/generic
+#   -> 120M tokens per subject
+#   Math: Use gsm8k and metamathqa fully and fill up with tinygsm
+#     -> full gsm8k, full metamathga, 40% tinygsm
+#   Code: Use the same number of epochs for both datasets
+#     -> 13.5 epochs per dataset
+#   Generic chat: Truncate
+#     -> 0.314 epochs
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:1.00,metamathqa:1.00,tinygsm:0.029,magicoder:2.86,mbpp:2.86,smoltalk:0.074" \
+    --mixture="gsm8k:1,metamathqa:1,tinygsm:0.4,magicoder:13.5,mbpp:13.5,smoltalk:0.314" \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
