@@ -64,6 +64,8 @@ fi
 
 
 # 2. SFT
+rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
+
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
     --mixture="gsm8k:1,metamathqa:1,tinygsm:0.4,magicoder:4.51,mbpp:4.51,smoltalk:0.314" \
