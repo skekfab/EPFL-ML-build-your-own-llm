@@ -66,7 +66,7 @@ fi
 # 2. SFT
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:1,metamathqa:1,tinygsm:0.4,magicoder:13.5,mbpp:13.5,smoltalk:0.314" \
+    --mixture="gsm8k:1,metamathqa:1,tinygsm:0.4,magicoder:4.51,mbpp:4.51,smoltalk:0.314" \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
