@@ -1,0 +1,9 @@
+{
+  "comment": "SFT-only data for A.ii mixture experiments",
+  "sft": {
+    "gsm8k": {"registry": "gsm8k"},
+    "mbpp": {"registry": "mbpp"},
+    "tinygsm": {"registry": "tinygsm", "max_docs": 200000},
+    "smoltalk": {"registry": "smoltalk", "max_docs": 46000}
+  }
+}
