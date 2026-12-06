@@ -105,7 +105,7 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 # Available SFT datasets SFT
 #   gsm8k         1.3M tokens     math (validation)
 #   metamathqa   52.9M tokens     math
-#   tinygsm     164.7M tokens     math (LLM-generated)
+#   tinygsm     164.7M tokens     code (LLM-generated)
 #   magicoder    26.6M tokens     code
 #   mbpp          0.1M tokens     code (validation)
 #   smoltalk    382.1M tokens     generic chat
@@ -113,16 +113,16 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 # Distribution
 #   33/33/33 of math/code/generic
 #   -> 120M tokens per subject
-#   Math: Use gsm8k and metamathqa fully and fill up with tinygsm
-#     -> full gsm8k, full metamathga, 40% tinygsm
-#   Code: Use the same number of epochs for both datasets
-#     -> 4.51 epochs per dataset
-#   Generic chat: Truncate
+#   Math: repeat gsm8k and metamathqa for the same number of epochs
+#     -> 2.22 gsm8k, 2.22 metamathqa
+#   Code: mbpp and magiccoder complete, fill with tinygsm
+#     -> 1 mbpp, 1 magiccoder, 0.568 tinygsm
+#   Generic chat: truncate
 #     -> 0.314 epochs
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:1,metamathqa:1,tinygsm:0.4,magicoder:4.51,mbpp:4.51,smoltalk:0.314" \
+    --mixture="gsm8k:2.22,metamathqa:2.22,tinygsm:0.568,magicoder:1,mbpp:1,smoltalk:0.314" \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
