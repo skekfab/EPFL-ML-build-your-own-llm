@@ -14,8 +14,19 @@ uv sync --dev
 mkdir nanochat_output
 cp .env.example .env
 # Insert the correct path in the NANOCHAT_BASE_DIR
-NANOCHAT_BASE_DIR=<Path-to-your-project>/nanochat_output
+export NANOCHAT_BASE_DIR=<Path-to-your-project>/nanochat_output
 ```
+
+## Experiments
+
+### Pretraining experiments
+
+To find a better distribution of the three datasets during pretraining, we decided to test different shares of fineweb,
+finemath, and codeparrot. Furthermore, we also tried out two different filtering techniques. The documentation of the code
+and how to use the scripts can be found in the respective directories:
+
+- [Code documentation](student_code/data_pretraining/README.md)
+- [Scripts documentation](runs/pretraining_experiments/README.md)
 
 ## Nanochat directory
 
