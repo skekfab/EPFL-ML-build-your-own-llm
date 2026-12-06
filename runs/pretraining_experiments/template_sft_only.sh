@@ -6,7 +6,7 @@
 #
 # Optional overrides (same defaults as template.sh):
 #   SFT_TAG          - tag for the SFT output checkpoint (default: ${TAG}_sft)
-#   NANOCHAT_BASE_DIR, NANOCHAT_DATA_DIR, NANOCHAT_TOKENIZER_DIR
+#   NANOCHAT_BASE_DIR, NANOCHAT_DATA_DIR, NANOCHAT_TOKENIZER_DIR, NUM_WORKERS
 
 ###########################################
 # Logistical stuff (copied from template) #
@@ -20,6 +20,7 @@ mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
 export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
+NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
 WANDB_RUN="${WANDB_RUN:-dummy}"
 TAG="${TAG:?TAG (pretraining checkpoint tag) must be set}"
 SFT_TAG="${SFT_TAG:-${TAG}_sft}"
@@ -45,6 +46,14 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # 1. Symlink tokenizer and data so the run dir can find them (must already exist)
 ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+
+# Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
+: "${DATA_CONFIG:?DATA_CONFIG (path to data config JSON) must be set}"
+_ORIG_BASE="$NANOCHAT_BASE_DIR"
+export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
+python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
+export NANOCHAT_BASE_DIR="$_ORIG_BASE"
+
 ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 # Verify the pretraining checkpoint exists before proceeding
