@@ -25,7 +25,7 @@ TAG="${TAG:-pretraining_experiments}"  # tag of the base checkpoint
 SFT_TAG="${SFT_TAG:-${TAG}_sft}"       # tag of the SFT checkpoint
 # All the results are kept in the home dir
 HOME_RESULTS="$HOME/results/pretraining_experiments"
-mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
+mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs}
 
 # Returns a unique path by appending _1, _2, ... if the path already exists.
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
@@ -83,6 +83,7 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 # 3. Pretrain
 # 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
+rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$SFT_TAG"
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
@@ -120,6 +121,7 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 #   Generic chat: truncate
 #     -> 0.314 epochs
 
+rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
     --mixture="gsm8k:2.22,metamathqa:2.22,tinygsm:0.568,magicoder:1,mbpp:1,smoltalk:0.314" \

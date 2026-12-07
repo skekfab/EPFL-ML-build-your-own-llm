@@ -25,7 +25,7 @@ WANDB_RUN="${WANDB_RUN:-dummy}"
 TAG="${TAG:?TAG (pretraining checkpoint tag) must be set}"
 SFT_TAG="${SFT_TAG:-${TAG}_sft}"
 HOME_RESULTS="$HOME/results/pretraining_experiments"
-mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
+mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs}
 
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
 
