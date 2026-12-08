@@ -54,17 +54,17 @@ PRETRAIN_SHARE=90 sbatch runs/flop_allocation/pretrain.sh
 PRETRAIN_SHARE=95 sbatch runs/flop_allocation/pretrain.sh
 
 export MIXTURE="gsm8k:2.22,metamathqa:2.22,tinygsm:0.568,magicoder:1,mbpp:1,smoltalk:0.314"
-PRETRAIN_SHARE=60 SFT_SHARE=20 sbatch runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=40 sbatch runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=60 sbatch runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=80 sbatch runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=20 sbatch --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=40 sbatch --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=60 sbatch --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=80 sbatch --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
 # ... and so on for the other pretraining shares
 
 export MATH_TOKENS=100
 export CODE_TOKENS=100
-PRETRAIN_SHARE=60 SFT_SHARE=20 RL_SHARE=80 sbatch runs/flop_allocation/rl.sh
-PRETRAIN_SHARE=60 SFT_SHARE=40 RL_SHARE=60 sbatch runs/flop_allocation/rl.sh
-PRETRAIN_SHARE=60 SFT_SHARE=60 RL_SHARE=40 sbatch runs/flop_allocation/rl.sh
-PRETRAIN_SHARE=60 SFT_SHARE=80 RL_SHARE=20 sbatch runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=20 RL_SHARE=80 sbatch --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=40 RL_SHARE=60 sbatch --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=60 RL_SHARE=40 sbatch --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=80 RL_SHARE=20 sbatch --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
 # ... and so on for the other pretraining shares
 ```
