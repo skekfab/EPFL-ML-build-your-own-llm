@@ -20,7 +20,7 @@ WANDB_RUN="${WANDB_RUN:-sft_mixture-$SFT_TAG}"
 DATA_CONFIG="configs/data/all_sft_data.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
-_base="/scratch/izar/${USER}/pretraining_experiments"
+_base="/scratch/izar/${USER}/sft_mixture"
 export NANOCHAT_DATA_DIR="$_base/data/${_data_name}/nanochat"
 export NANOCHAT_TOKENIZER_DIR="$_base/tokenizer/nanochat"
 export NANOCHAT_BASE_DIR="$_base/runs/sft_mixture/nanochat"

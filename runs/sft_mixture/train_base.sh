@@ -19,7 +19,7 @@ DATA_CONFIG="configs/data/pretraining_experiments/embedding_70_15_15.json"
 PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/70_15_15.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
-_base="/scratch/izar/${USER}/pretraining_experiments"
+_base="/scratch/izar/${USER}/sft_mixture"
 export NANOCHAT_DATA_DIR="$_base/data/${_data_name}/nanochat"
 export NANOCHAT_TOKENIZER_DIR="$_base/tokenizer/nanochat"
 export NANOCHAT_BASE_DIR="$_base/runs/sft_mixture/nanochat"
