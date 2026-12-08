@@ -3,7 +3,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=32G
 #SBATCH --gres=gpu:2
-#SBATCH --time=2:00:00
+#SBATCH --time=8:00:00
 #SBATCH --account=cs-433
 #SBATCH --output=/home/%u/results/sft_mixture/logs/train_base_%j.out
 export NPROC=2 # Use two GPUs (match with sbatch argument)
