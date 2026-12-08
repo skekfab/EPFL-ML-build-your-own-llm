@@ -22,13 +22,13 @@ cd EPFL-ML-build-your-own-llm
 sbatch runs/sft_mixture/train_base.sh
 
 # Only then you can test the different SFT mixtures
-sbatch runs/sft_mixture/sft_mixture-33_33_33.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-33_33_33.sh
 
-sbatch runs/sft_mixture/sft_mixture-50_25_25.sh
-sbatch runs/sft_mixture/sft_mixture-25_50_25.sh
-sbatch runs/sft_mixture/sft_mixture-25_25_50.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-50_25_25.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-25_50_25.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-25_25_50.sh
 
-sbatch runs/sft_mixture/sft_mixture-40_40_20.sh
-sbatch runs/sft_mixture/sft_mixture-40_20_40.sh
-sbatch runs/sft_mixture/sft_mixture-20_40_40.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-40_40_20.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-40_20_40.sh
+sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-20_40_40.sh
 ```
