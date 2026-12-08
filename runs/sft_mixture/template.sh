@@ -19,7 +19,7 @@ set -e
 
 : "${PRETRAIN_TAG:?PRETRAIN_TAG must be set}"
 : "${SFT_TAG:?SFT_TAG must be set}"
-: "${TOTAL_TOKEN:?TOTAL_TOKEN must be set}"
+: "${SFT_TOKEN:?SFT_TOKEN must be set}"
 : "${METAMATHQA_SHARE:?METAMATHQA_SHARE must be set}"
 : "${MAGICODER_SHARE:?MAGICODER_SHARE must be set}"
 : "${SMOLTALK_SHARE:?SMOLTALK_SHARE must be set}"

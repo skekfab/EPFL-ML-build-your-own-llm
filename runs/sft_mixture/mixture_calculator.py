@@ -8,11 +8,11 @@ def calculate_sft_mixture(total_token: int, metamathqa_share: float, magicoder_s
     magicoder_token = total_token * magicoder_share / 100
     smoltalk_token = total_token * smoltalk_share / 100
 
-    metamathqa_epochs = metamathqa_token / 52.9e6
-    magicoder_epochs = magicoder_token / 26.6e6
-    smoltalk_epochs = smoltalk_token / 382.1e6
+    metamathqa_epochs = metamathqa_token / 52_850_677
+    magicoder_epochs = magicoder_token / 26_567_025
+    smoltalk_epochs = smoltalk_token / 382_102_848
 
-    mixture = f"metamathqa:{metamathqa_epochs:.3f},magicoder:{magicoder_epochs:.3f},smoltalk:{smoltalk_epochs:.3f}"
+    mixture = f"metamathqa:{metamathqa_epochs:.7f},magicoder:{magicoder_epochs:.7f},smoltalk:{smoltalk_epochs:.7f}"
     return mixture
 
 

@@ -107,7 +107,7 @@ rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=13275 \
+    --num-iterations=11253 \
     --device-batch-size=32 \
     --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
