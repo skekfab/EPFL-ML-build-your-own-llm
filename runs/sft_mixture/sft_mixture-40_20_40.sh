@@ -8,7 +8,7 @@
 #SBATCH --output=/home/%u/results/sft_mixture/logs/sft_40_20_40_%j.out
 export NPROC=2 # Use two GPUs (match with sbatch argument)
 
-TOTAL_TOKEN=361000000 # 0.361B
+SFT_TOKEN=369000000 # giving us 0.3*10^17 FLOPs
 METAMATHQA_SHARE=40
 MAGICODER_SHARE=20
 SMOLTALK_SHARE=40

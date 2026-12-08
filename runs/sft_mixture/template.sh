@@ -3,7 +3,7 @@
 # Source this from an experiment script after setting:
 #   PRETRAIN_TAG         - tag of the existing pretraining checkpoint to start from
 #   SFT_TAG              - tag for the SFT output checkpoint
-#   TOTAL_TOKEN          - total number of tokens to train on
+#   SFT_TOKEN            - total number of SFT tokens to train on
 #   METAMATHQA_SHARE     - share of metamathqa in percent (e.g. 33.33)
 #   MAGICODER_SHARE      - share of magicoder in percent
 #   SMOLTALK_SHARE       - share of smoltalk in percent
@@ -73,7 +73,7 @@ fi
 
 # 2. SFT
 rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
-MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $TOTAL_TOKEN --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
+MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $SFT_TOKEN --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
     --mixture=$MIXTURE \

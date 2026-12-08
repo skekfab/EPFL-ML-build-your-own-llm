@@ -99,7 +99,10 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
 # 3. Pretrain
-# 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
+# To have an overall 80:10:10 split, we get 2.4*10^17 FLOPs in pretraining
+# C_pretrain = 6(N + 2ndT )D
+# 2.950B token (2.4*10^17) / (6*(11.46*10^6 + 2*4*64*4*1024))
+# 2.950B tokens / 256 sequences / 1024 tokens = 11253 iterations
 rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
