@@ -20,10 +20,9 @@ WANDB_RUN="${WANDB_RUN:-sft_mixture-$SFT_TAG}"
 DATA_CONFIG="configs/data/sft_mixture/all_sft_data.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
-_base="/scratch/izar/${USER}/sft_mixture"
-export NANOCHAT_DATA_DIR="$_base/data/${_data_name}/nanochat"
-export NANOCHAT_TOKENIZER_DIR="$_base/tokenizer/nanochat"
-export NANOCHAT_BASE_DIR="$_base/runs/sft_mixture/nanochat"
+export NANOCHAT_DATA_DIR="/scratch/${USER}/data/${_data_name}"
+export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
+export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/sft_mixture"
 
 if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
 source "$_PROJ/runs/sft_mixture/template.sh"
