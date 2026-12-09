@@ -83,7 +83,7 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 # 3. Pretrain
 # 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
-rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$SFT_TAG"
+rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG"
 $LAUNCH scripts.base_train $SEP \
     --depth=4 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
@@ -104,11 +104,11 @@ $LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESUL
 #   0.361B token (2.94*10^16)/(6*(11.458*10^6 + 2*4*64*4*1024))
 
 # Available SFT datasets SFT
-#   gsm8k         1.3M tokens     math (validation)
+#   gsm8k         1.3M tokens     math (validation)         RL
 #   metamathqa   52.9M tokens     math
-#   tinygsm     164.7M tokens     code (LLM-generated)
+#   tinygsm     164.7M tokens     code (LLM-generated)      RL
 #   magicoder    26.6M tokens     code
-#   mbpp          0.1M tokens     code (validation)
+#   mbpp          0.1M tokens     code (validation)         RL
 #   smoltalk    382.1M tokens     generic chat
 
 # Distribution
