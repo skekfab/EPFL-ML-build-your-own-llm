@@ -92,13 +92,13 @@ rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 #       Pretraining  5.6*10^17 FLOPS
 #       SFT          0.7*10^17 FLOPS
 #       RL           0.7*10^17 FLOPS
-#   4255665694 Token (4.3B)   D = 6.87*10^4 · C^0.27        6.87*10^4 * (5.6*10^17)^0.27
+#   3343083675 Token (3.4B)   C = 6(N + 2ndT)D              5.6*10^17 / (6*(23199744 + 2*6*64*6*1024))
 
-# 4255665694 tokens / 256 sequences / 1024 tokens = 16234 iterations
+# 3343083675 tokens / 256 sequences / 1024 tokens = 12753 iterations
 $LAUNCH scripts.base_train $SEP \
     --depth=6 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=16234 \
+    --num-iterations=12753 \
     --device-batch-size=32 \
     --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
