@@ -55,6 +55,9 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # 1. Symlink tokenizer and data so the run dir can find them (must already exist)
 ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+# Also link into the data dir: prepare_data_parallel runs with NANOCHAT_BASE_DIR=$NANOCHAT_DATA_DIR,
+# so get_tokenizer() must find the tokenizer there too (needed for SFT data filters).
+ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_DATA_DIR/tokenizer"
 
 # Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
 _ORIG_BASE="$NANOCHAT_BASE_DIR"
