@@ -67,6 +67,8 @@ ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
 if [ -d "$NANOCHAT_DATA_DIR/data" ]; then
     echo "Data already built, reusing $NANOCHAT_DATA_DIR"
 else
+    # Symlink tokenizer, as the SFT dataset filter needs it
+    ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_DATA_DIR/tokenizer"
     _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
