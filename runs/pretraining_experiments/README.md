@@ -1,5 +1,8 @@
 # Pretraining experiments
 
+> [!IMPORTANT]
+> These scripts were built for the kuma cluster. For running on another cluster, please check the filepaths.
+
 ## Script structure
 
 Since the training for all cases is very similar, we decided to build a generic template and keep the scripts for each

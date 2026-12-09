@@ -1,5 +1,8 @@
 # SFT mixture experiment
 
+> [!IMPORTANT]
+> These scripts were built for the kuma cluster. For running on another cluster, please check the filepaths.
+
 ## Experiment
 
 We want to find a good configuration for the SFT mixture. In our experiment we only consider the datasets, which do not
@@ -17,6 +20,8 @@ runs, we decided to take three general approaches to avoid a fine granular grid 
 ```zsh
 # Connect to the cluster and clone the project
 cd EPFL-ML-build-your-own-llm
+
+srun --ntasks=1 --cpus-per-task=16 --mem=32G --gres=gpu:2 --time=2:00:00 --account=cs-433 --partition=l40s --qos=academic --pty bash
 
 # The first time you are running the script, you need to build the base model (=pretrain checkpoint)
 sbatch runs/sft_mixture/train_base.sh

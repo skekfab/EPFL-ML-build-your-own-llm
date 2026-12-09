@@ -40,3 +40,11 @@ and how to use the scripts can be found in the respective directories:
 | `chatsft_checkpoints`          | SFT checkpoints                                       |
 | `chatrl_checkpoints`           | RL checkpoints                                        |
 | `submission_<sumbission_name>` | Output of submission via the `make_submission` script |
+
+## Chatting with your model
+
+```zsh
+export NANOCHAT_BASE_DIR=/Users/I569112/Desktop/Studium/EPFL-ML-build-your-own-llm/nanochat_output
+rsync -avz --progress huber@kuma.hpc.epfl.ch:/scratch/huber/runs/sft_mixture/chatsft_checkpoints/sft_33_33_33 nanochat_output/chatsft_checkpoints
+python -m scripts.chat_cli --model sft:sft_33_33_33
+```

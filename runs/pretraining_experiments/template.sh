@@ -1,31 +1,29 @@
 #!/bin/bash
-# Generic script for pretraining experiments
-# Source this from an experiment script after setting:
-#   DATA_CONFIG      - path to data preparation config JSON
-#   PRETRAIN_MIXTURE - path to or string for pretraining mixture
-#   SFT_MIXTURE      - mixture string for SFT
-#   NUM_ITERATIONS   - number of pretraining iterations
-
 ###########################################
 # Logistical stuff (copied from baseline) #
 ###########################################
 set -e
 
 # Asser the required directories are provided
-: "${NANOCHAT_BASE_DIR:?NANOCHAT_BASE_DIR must be set}"
-: "${NANOCHAT_DATA_DIR:?NANOCHAT_DATA_DIR must be set}"
-: "${NANOCHAT_TOKENIZER_DIR:?NANOCHAT_TOKENIZER_DIR must be set}"
+: "${PRETRAIN_TAG:?PRETRAIN_TAG must be set}"
+: "${WANDB_RUN:?WANDB_RUN must be set}"
+: "${DATA_CONFIG:?DATA_CONFIG must be set}"
+: "${PRETRAIN_MIXTURE:?PRETRAIN_MIXTURE must be set}"
+
+# Define directories
+_data_name="$(basename "${DATA_CONFIG%.json}")"
+export NANOCHAT_DATA_DIR="/scratch/$USER/data/${_data_name}"
+export NANOCHAT_TOKENIZER_DIR="/scratch/$USER/tokenizer"
+export NANOCHAT_BASE_DIR="/scratch/$USER/runs/pretraining_experiments/${PRETRAIN_TAG}/"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
 export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
 NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
-WANDB_RUN="${WANDB_RUN:-dummy}"
-TAG="${TAG:-pretraining_experiments}"  # tag of the base checkpoint
-SFT_TAG="${SFT_TAG:-${TAG}_sft}"       # tag of the SFT checkpoint
+SFT_TAG="${SFT_TAG:-${PRETRAIN_TAG}_sft}"
 # All the results are kept in the home dir
 HOME_RESULTS="$HOME/results/pretraining_experiments"
-mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs}
+mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
 
 # Returns a unique path by appending _1, _2, ... if the path already exists.
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
@@ -82,57 +80,58 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
 # 3. Pretrain
-# 3.48B tokens / 256 sequences / 1024 tokens = 13275 iterations
-rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG"
+rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
+
+# Small scale
+#   d6
+#   23199744 Parameter        N = 12*n*d^2 + V*d            12*6*(64*6)^2 + 32768*(64*6)
+#   6.9585585 * 10^17 FLOPs   N = 2.19*10^−6 * C^0.73       (23199744/(2.19*10^-6))^(1/0.73)
+#   -> 7*10^17 FLOPS in total with 80:10:10 split
+#       Pretraining  5.6*10^17 FLOPS
+#       SFT          0.7*10^17 FLOPS
+#       RL           0.7*10^17 FLOPS
+#   4255665694 Token (4.3B)   D = 6.87*10^4 · C^0.27        6.87*10^4 * (5.6*10^17)^0.27
+
+# 4255665694 tokens / 256 sequences / 1024 tokens = 16234 iterations
 $LAUNCH scripts.base_train $SEP \
-    --depth=4 --max-seq-len=1024 --window-pattern=L \
+    --depth=6 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=13275 \
+    --num-iterations=16234 \
     --device-batch-size=32 \
-    --model-tag=$TAG --run=$WANDB_RUN
+    --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
 
 # 4. Evaluate pretrain
-$LAUNCH scripts.evaluate $SEP --model base:$TAG --output "$(_unique "$HOME_RESULTS/evaluation/${TAG}.json")"
+$LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
 
 
 # 5. SFT
-# Small scale
-#   d4
-#   11.458M parameter
-#   2.94 * 10^16  FLOP (So we have a 90:10 split between pretrain and SFT)
-#   0.361B token (2.94*10^16)/(6*(11.458*10^6 + 2*4*64*4*1024))
+rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 
-# Available SFT datasets SFT
-#   gsm8k         1.3M tokens     math (validation)         RL
-#   metamathqa   52.9M tokens     math
-#   tinygsm     164.7M tokens     code (LLM-generated)      RL
-#   magicoder    26.6M tokens     code
-#   mbpp          0.1M tokens     code (validation)         RL
-#   smoltalk    382.1M tokens     generic chat
+# Small scale
+#   d6
+#   23199744 Parameter        N = 12*n*d^2 + V*d            12*6*(64*6)^2 + 32768*(64*6)
+#   0.7*10^17 FLOPs           80:10:10 split (defined above)
+#   417885459 Token (418M)    C = 6(N + 2ndT)D              0.7*10^17 / (6*(23199744 + 2*6*(64*6)*1024))
+
+# Available SFT datasets
+#   For now, we decided to only consider the SFT datasets, which cannot / are not used in RL.
+#   Note that for SFT, we decided to exclude examples larger than 1024 token, as the training truncates there.
+#   This leaves us with metamathqa, magicoder, and smoltalk.
+#   For now we want to have a 33:33:33 ratio for SFT
 
 # Distribution
-#   33/33/33 of math/code/generic
-#   -> 120M tokens per subject
-#   Math: repeat gsm8k and metamathqa for the same number of epochs
-#     -> 2.22 gsm8k, 2.22 metamathqa
-#   Code: mbpp and magiccoder complete, fill with tinygsm
-#     -> 1 mbpp, 1 magiccoder, 0.568 tinygsm
-#   Generic chat: truncate
-#     -> 0.314 epochs
+#   139295153 Token per dataset
+#   2.63557 epochs metamathqa   139295153/52851918
+#   6.35671 epochs magicoder    139295153/21913080
+#   1.07415 epochs smoltalk     139295153/129678710
 
-rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 $LAUNCH scripts.chat_sft $SEP \
-    --model-tag=$TAG --output-tag=$SFT_TAG \
-    --mixture="gsm8k:2.22,metamathqa:2.22,tinygsm:0.568,magicoder:1,mbpp:1,smoltalk:0.314" \
+    --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
+    --mixture="metamathqa:2.63557,magicoder:6.35671,smoltalk:1.07415" \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
 
 # 6. Evaluate SFT
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${SFT_TAG}.json")"
-
-
-# 7. Copy model checkpoints to home dir (/scratch only keeps data for 30 days)
-rsync -a "$NANOCHAT_BASE_DIR/base_checkpoints/$TAG/" "$(_unique "$HOME_RESULTS/base_checkpoints/$TAG")/"
-rsync -a "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG/" "$(_unique "$HOME_RESULTS/chatsft_checkpoints/$SFT_TAG")/"
