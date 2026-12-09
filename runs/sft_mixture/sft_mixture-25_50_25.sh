@@ -17,7 +17,7 @@ PRETRAIN_TAG="pretrain_base"
 SFT_TAG="sft_${METAMATHQA_SHARE}_${MAGICODER_SHARE}_${SMOLTALK_SHARE}"
 WANDB_RUN="${WANDB_RUN:-sft_mixture-$SFT_TAG}"
 
-DATA_CONFIG="configs/data/all_sft_data.json"
+DATA_CONFIG="configs/data/sft_mixture/all_sft_data.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
 _base="/scratch/izar/${USER}/sft_mixture"
