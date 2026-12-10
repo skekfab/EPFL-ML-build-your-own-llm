@@ -1,11 +1,11 @@
 {
   "comment": "Downloads all available SFT data and applies avoids too long examples",
   "sft": {
-    "gsm8k":      {"registry": "gsm8k", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "mbpp":       {"registry": "mbpp", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "tinygsm":    {"registry": "tinygsm", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "metamathqa": {"registry": "metamathqa", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "magicoder":  {"registry": "magicoder", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "smoltalk":   {"registry": "smoltalk", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"}
+    "gsm8k":      {"registry": "gsm8k"},
+    "mbpp":       {"registry": "mbpp"},
+    "tinygsm":    {"registry": "tinygsm"},
+    "metamathqa": {"registry": "metamathqa"},
+    "magicoder":  {"registry": "magicoder"},
+    "smoltalk":   {"registry": "smoltalk"}
   }
 }
