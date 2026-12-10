@@ -21,9 +21,10 @@ export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
 NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
 SFT_TAG="${SFT_TAG:-${PRETRAIN_TAG}_sft}"
+SKIP_PRETRAIN="${SKIP_PRETRAIN:-false}"
 # All the results are kept in the home dir
 HOME_RESULTS="$HOME/results/pretraining_experiments"
-mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
+mkdir -p "$HOME_RESULTS"/{,evaluation,logs,submissions}
 
 # Returns a unique path by appending _1, _2, ... if the path already exists.
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
@@ -82,21 +83,22 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
 # 3. Pretrain
-rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
+if [ "$SKIP_PRETRAIN" != "true" ]; then
+    rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 
-# python -m scripts.plan_budget --plan configs/plans/d10.json
-$LAUNCH scripts.base_train $SEP \
-    --depth=10 --max-seq-len=1024 --window-pattern=L \
-    --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=9166 \
-    --device-batch-size=32 \
-    --batch-size 512 \
-    --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
+    # python -m scripts.plan_budget --plan configs/plans/d10.json
+    $LAUNCH scripts.base_train $SEP \
+        --depth=10 --max-seq-len=1024 --window-pattern=L \
+        --mixture="$PRETRAIN_MIXTURE" \
+        --num-iterations=9166 \
+        --device-batch-size=32 \
+        --batch-size 512 \
+        --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
 
-# 4. Evaluate pretrain
-$LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
-
+    # 4. Evaluate pretrain
+    $LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
+fi
 
 # 5. SFT
 rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
