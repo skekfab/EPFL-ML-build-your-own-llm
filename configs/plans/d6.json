@@ -1,0 +1,30 @@
+{
+  "note": "d6 small scale experiment. Run: python -m scripts.plan_budget --plan configs/plans/d6.json",
+  "models": {
+    "d6": {
+      "depth": 6,
+      "max-seq-len": 1024
+    }
+  },
+  "train": [
+    {
+      "model": "d6",
+      "stage": "pretraining",
+      "tokens": 3343083675,
+      "note": "calculated to get 5.6*10^17 FLOPs"
+    },
+    {
+      "model": "d6",
+      "stage": "sft",
+      "steps": 797,
+      "note": "mixture needs to be calculated manually"
+    },
+    {
+      "model": "d6",
+      "stage": "rl",
+      "math_tokens": 1.5478e8,
+      "code_tokens": 1.5478e8
+    }
+  ],
+  "data": []
+}
