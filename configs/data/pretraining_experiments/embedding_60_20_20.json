@@ -6,8 +6,8 @@
     "codeparrot": {"registry": "codeparrot", "filter": "student_code.data_pretraining.filters.embedding_filter_60_20_20:codeparrot_filter"}
   },
   "sft": {
-    "metamathqa": {"registry": "metamathqa", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "magicoder":  {"registry": "magicoder", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"},
-    "smoltalk":   {"registry": "smoltalk", "filter": "student_code.sft_mixture.sft_filter:max_sequence_length"}
+    "metamathqa": {"registry": "metamathqa"},
+    "magicoder":  {"registry": "magicoder"},
+    "smoltalk":   {"registry": "smoltalk"}
   }
 }
