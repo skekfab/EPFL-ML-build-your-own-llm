@@ -6,6 +6,7 @@
     "codeparrot": {"registry": "codeparrot"}
   },
   "sft": {
+    "tinygsm":    {"registry": "tinygsm"},
     "metamathqa": {"registry": "metamathqa"},
     "magicoder":  {"registry": "magicoder"},
     "smoltalk":   {"registry": "smoltalk"}

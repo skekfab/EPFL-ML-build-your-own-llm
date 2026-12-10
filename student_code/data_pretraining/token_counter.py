@@ -126,7 +126,7 @@ def _count_sft_batch(args: tuple[list[tuple[str, int, int]], int]) -> dict[str, 
         with open(path, "rb") as f:
             f.seek(byte_offset)
             convs = [json.loads(f.readline()) for _ in range(n_rows)]
-        tokens = sum(len(_tokenizer.render_conversation(c)[0]) for c in convs)
+        tokens = sum(len(_tokenizer.render_conversation(c, max_tokens=1024)[0]) for c in convs)
         entry = result.setdefault(source, [0, 0])
         entry[0] += tokens
         entry[1] += n_rows

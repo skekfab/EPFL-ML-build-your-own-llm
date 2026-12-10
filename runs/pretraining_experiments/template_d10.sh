@@ -73,7 +73,7 @@ else
     _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
     _ORIG_BASE="$NANOCHAT_BASE_DIR"
     export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
+    python -m scripts.prepare_data --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
 fi
@@ -81,7 +81,7 @@ fi
 # Ensure data was acutally built in the newest version (e.g. SFT change)
 _ORIG_BASE="$NANOCHAT_BASE_DIR"
 export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
-python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
+python -m scripts.prepare_data --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
 export NANOCHAT_BASE_DIR="$_ORIG_BASE"
 
 # Use symlink to include the data in the nanochat dir of the run
@@ -121,9 +121,15 @@ rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 #   18.27644 epochs magicoder    200246576/21913080 * 2
 #    3.08834 epochs smoltalk     200246576/129678710 * 2
 
+# Distribution of 600,739,727 tokens
+# tinygsm:   571,710,886   --> 600,739,727 / 571,710,886 =  1.0507753861  --> *2 =  2.10155
+# metamathqa: 52,851,918   --> 600,739,727 /  52,850,588 = 11.3667557871  --> *2 = 22.73351
+# magicoder:  21,913,080   --> 600,739,727 /  25,784,148 = 23.2988007593  --> *2 = 46.59760
+# smoltalk:  129,678,710   --> 600,739,727 / 328,378,468 =  1.8294126611  --> *2 =  3.65882
+
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="metamathqa:7.57764,magicoder:18.27644,smoltalk:3.08834" \
+    --mixture="tinygsm:3.65882,metamathqa:22.73351,magicoder:46.59760,smoltalk:3.65882" \
     --num-iterations=1146 \
     --batch-size 512 \
     --device-batch-size=32 \

@@ -6,6 +6,7 @@
     "codeparrot": {"registry": "codeparrot", "filter": "student_code.data_pretraining.filters.human_filter:codeparrot_filter"}
   },
   "sft": {
+    "tinygsm":    {"registry": "tinygsm"},
     "metamathqa": {"registry": "metamathqa"},
     "magicoder":  {"registry": "magicoder"},
     "smoltalk":   {"registry": "smoltalk"}
