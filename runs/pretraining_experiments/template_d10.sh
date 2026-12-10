@@ -21,7 +21,7 @@ export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
 NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
 SFT_TAG="${SFT_TAG:-${PRETRAIN_TAG}_sft}"
-SKIP_PRETRAIN="${SKIP_PRETRAIN:-false}"
+SKIP_PRETRAIN="${SKIP_PRETRAIN:-true}"
 # All the results are kept in the home dir
 HOME_RESULTS="$HOME/results/pretraining_experiments"
 mkdir -p "$HOME_RESULTS"/{,evaluation,logs,submissions}
