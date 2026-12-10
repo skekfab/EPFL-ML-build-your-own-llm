@@ -21,6 +21,7 @@ export OMP_NUM_THREADS=1
 NPROC="${NPROC:-1}"
 NUM_WORKERS="${NUM_WORKERS:-$(nproc)}"
 SFT_TAG="${SFT_TAG:-${PRETRAIN_TAG}_sft}"
+SKIP_PRETRAIN="${SKIP_PRETRAIN:-false}"
 # All the results are kept in the home dir
 HOME_RESULTS="$HOME/results/pretraining_experiments"
 mkdir -p "$HOME_RESULTS"/{base_checkpoints,chatsft_checkpoints,evaluation,logs,submissions}
@@ -82,30 +83,32 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
 # 3. Pretrain
-rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
+if [ "$SKIP_PRETRAIN" != "true" ]; then
+    rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 
-# Small scale
-#   d6
-#   23199744 Parameter        N = 12*n*d^2 + V*d            12*6*(64*6)^2 + 32768*(64*6)
-#   6.9585585 * 10^17 FLOPs   N = 2.19*10^−6 * C^0.73       (23199744/(2.19*10^-6))^(1/0.73)
-#   -> 7*10^17 FLOPS in total with 80:10:10 split
-#       Pretraining  5.6*10^17 FLOPS
-#       SFT          0.7*10^17 FLOPS
-#       RL           0.7*10^17 FLOPS
-#   3343083675 Token (3.4B)   C = 6(N + 2ndT)D              5.6*10^17 / (6*(23199744 + 2*6*64*6*1024))
+    # Small scale
+    #   d6
+    #   23199744 Parameter        N = 12*n*d^2 + V*d            12*6*(64*6)^2 + 32768*(64*6)
+    #   6.9585585 * 10^17 FLOPs   N = 2.19*10^−6 * C^0.73       (23199744/(2.19*10^-6))^(1/0.73)
+    #   -> 7*10^17 FLOPS in total with 80:10:10 split
+    #       Pretraining  5.6*10^17 FLOPS
+    #       SFT          0.7*10^17 FLOPS
+    #       RL           0.7*10^17 FLOPS
+    #   3343083675 Token (3.4B)   C = 6(N + 2ndT)D              5.6*10^17 / (6*(23199744 + 2*6*64*6*1024))
 
-# 3343083675 tokens / 512 sequences / 1024 tokens = 6376 iterations
-$LAUNCH scripts.base_train $SEP \
-    --depth=6 --max-seq-len=1024 --window-pattern=L \
-    --mixture="$PRETRAIN_MIXTURE" \
-    --num-iterations=12753 \
-    --device-batch-size=32 \
-    --batch-size 256 \
-    --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
+    # 3343083675 tokens / 512 sequences / 1024 tokens = 6376 iterations
+    $LAUNCH scripts.base_train $SEP \
+        --depth=6 --max-seq-len=1024 --window-pattern=L \
+        --mixture="$PRETRAIN_MIXTURE" \
+        --num-iterations=12753 \
+        --device-batch-size=32 \
+        --batch-size 256 \
+        --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
 
-# 4. Evaluate pretrain
-$LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
+    # 4. Evaluate pretrain
+    $LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
+fi
 
 
 # 5. SFT

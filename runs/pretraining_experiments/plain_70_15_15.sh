@@ -17,4 +17,4 @@ DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
 PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/70_15_15.json"
 
 if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
-source "$_PROJ/runs/pretraining_experiments/template_d6.sh"
+source "$_PROJ/runs/pretraining_experiments/template_d10.sh"
