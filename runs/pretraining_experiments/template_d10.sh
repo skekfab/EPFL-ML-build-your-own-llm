@@ -109,13 +109,13 @@ rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 #   For now we want to have a 33:33:33 ratio for SFT
 
 # Distribution
-#   5.27114 epochs metamathqa   139295153/52851918 * 2
-#   12.71342 epochs magicoder    139295153/21913080 * 2
-#   2.14831 epochs smoltalk     139295153/129678710 * 2
+#    7.57764 epochs metamathqa   200246576/52851918 * 2
+#   18.27644 epochs magicoder    200246576/21913080 * 2
+#    3.08834 epochs smoltalk     200246576/129678710 * 2
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="metamathqa:5.27114,magicoder:12.71342,smoltalk:2.14831" \
+    --mixture="metamathqa:7.57764,magicoder:18.27644,smoltalk:3.08834" \
     --num-iterations=1146 \
     --batch-size 512 \
     --device-batch-size=32 \
