@@ -59,12 +59,6 @@ else
     rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
 fi
 
-# Ensure data was acutally built in the newest version (e.g. SFT change)
-_ORIG_BASE="$NANOCHAT_BASE_DIR"
-export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
-python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
-export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-
 # Use symlink to include the tokenizer in the nanochat dir of the run
 ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
 
@@ -83,6 +77,12 @@ else
     export NANOCHAT_BASE_DIR="$_ORIG_BASE"
     rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
 fi
+
+# Ensure data was acutally built in the newest version (e.g. SFT change)
+_ORIG_BASE="$NANOCHAT_BASE_DIR"
+export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
+python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
+export NANOCHAT_BASE_DIR="$_ORIG_BASE"
 
 # Use symlink to include the data in the nanochat dir of the run
 ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
