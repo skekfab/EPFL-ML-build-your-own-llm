@@ -94,12 +94,13 @@ rm -rf "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG"
 #       RL           0.7*10^17 FLOPS
 #   3343083675 Token (3.4B)   C = 6(N + 2ndT)D              5.6*10^17 / (6*(23199744 + 2*6*64*6*1024))
 
-# 3343083675 tokens / 256 sequences / 1024 tokens = 12753 iterations
+# 3343083675 tokens / 512 sequences / 1024 tokens = 6376 iterations
 $LAUNCH scripts.base_train $SEP \
     --depth=6 --max-seq-len=1024 --window-pattern=L \
     --mixture="$PRETRAIN_MIXTURE" \
     --num-iterations=12753 \
     --device-batch-size=32 \
+    --batch-size 256 \
     --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
 
@@ -124,13 +125,15 @@ rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 
 # Distribution
 #   139295153 Token per dataset
-#   2.63557 epochs metamathqa   139295153/52851918
-#   6.35671 epochs magicoder    139295153/21913080
-#   1.07415 epochs smoltalk     139295153/129678710
+#   5.27114 epochs metamathqa   139295153/52851918 * 2
+#   12.71342 epochs magicoder    139295153/21913080 * 2
+#   2.14831 epochs smoltalk     139295153/129678710 * 2
 
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="metamathqa:2.63557,magicoder:6.35671,smoltalk:1.07415" \
+    --mixture="metamathqa:5.27114,magicoder:12.71342,smoltalk:2.14831" \
+    --num-iterations=797 \
+    --batch-size 512 \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN
