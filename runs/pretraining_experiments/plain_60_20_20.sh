@@ -3,7 +3,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=32G
 #SBATCH --gres=gpu:2
-#SBATCH --time=4:00:00
+#SBATCH --time=6:00:00
 #SBATCH --account=cs-433
 #SBATCH --partition=l40s
 #SBATCH --qos=academic
@@ -17,4 +17,4 @@ DATA_CONFIG="configs/data/pretraining_experiments/plain.json"
 PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/60_20_20.json"
 
 if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
-source "$_PROJ/runs/pretraining_experiments/template.sh"
+source "$_PROJ/runs/pretraining_experiments/template_d10.sh"
