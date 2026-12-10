@@ -34,7 +34,7 @@ directories are listed below. To keep the disk usage low, symlinks are used for 
 ```zsh
 # Use the EPFL people directory to find your username (often only the lastname)
 # Note: this requires you to be in EPFL VPN
-ssh <username>@izar.hpc.epfl.ch
+ssh <username>@kuma.hpc.epfl.ch
 
 # Install uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -56,7 +56,7 @@ wandb login
 
 ```zsh
 # Use the EPFL people directory to find your username (often only the lastname)
-ssh <username>@izar.hpc.epfl.ch
+ssh <username>@kuma.hpc.epfl.ch
 
 # [Optional] Tracking (Usually runs via Jonas Huber)
 wandb login
@@ -64,19 +64,19 @@ wandb login
 # !Important! The scripts require you to be in the project root when submitting jobs
 cd EPFL-ML-build-your-own-llm
 
-# Submit background job
-sbatch runs/pretraining_experiments/plain_100_0_0.sh
-sbatch runs/pretraining_experiments/plain_70_15_15.sh
-sbatch runs/pretraining_experiments/plain_60_20_20.sh
-sbatch runs/pretraining_experiments/plain_50_25_25.sh
+# Submit background job (define whether to start from zero or reuse pretraining checkpoint)
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/plain_100_0_0.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/plain_70_15_15.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/plain_60_20_20.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/plain_50_25_25.sh
 
-sbatch runs/pretraining_experiments/human_70_15_15.sh
-sbatch runs/pretraining_experiments/human_60_20_20.sh
-sbatch runs/pretraining_experiments/human_50_25_25.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/human_70_15_15.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/human_60_20_20.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/human_50_25_25.sh
 
-sbatch runs/pretraining_experiments/embedding_70_15_15.sh
-sbatch runs/pretraining_experiments/embedding_60_20_20.sh
-sbatch runs/pretraining_experiments/embedding_50_25_25.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/embedding_70_15_15.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/embedding_60_20_20.sh
+SKIP_PRETRAIN=true sbatch runs/pretraining_experiments/embedding_50_25_25.sh
 
 # Get an interactive shell
 srun --ntasks=1 --cpus-per-task=32 --mem=32G --gres=gpu:1 --time=2:00:00 --account=cs-433 --pty bash
