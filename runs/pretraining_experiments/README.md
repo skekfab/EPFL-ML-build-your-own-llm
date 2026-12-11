@@ -94,5 +94,5 @@ htop
 nvidia-smi
 
 # Download results to your local machine
-rsync -avz --progress <username>@izar.hpc.epfl.ch:/home/<username>/results/pretraining_experiments student_results/pretraining_experiments/cluster_dump
+rsync -avz --progress <username>@kuma.hpc.epfl.ch:/home/<username>/results/pretraining_experiments student_results/cluster_dump
 ```
