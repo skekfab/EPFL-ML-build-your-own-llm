@@ -8,9 +8,9 @@
 #SBATCH --output=/home/%u/results/sft_mixture/all/logs/sft_33_33_33_0_%j.out
 export NPROC=2 # Use two GPUs (match with sbatch argument)
 
-TINYGSM_SHARE=33
-METAMATHQA_SHARE=33
-MAGICODER_SHARE=33
+TINYGSM_SHARE=33.33
+METAMATHQA_SHARE=33.33
+MAGICODER_SHARE=33.33
 SMOLTALK_SHARE=0
 
 PRETRAIN_TAG="pretrain_base"
