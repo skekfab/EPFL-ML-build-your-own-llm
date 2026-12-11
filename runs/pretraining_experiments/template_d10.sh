@@ -30,7 +30,7 @@ mkdir -p "$HOME_RESULTS"/{,evaluation,logs,submissions}
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
 
 # Python environment (uv)
-command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+command -v uv &> /dev/null || { curl -LsSf https://astral.sh/uv/install.sh | sh && source "$HOME/.local/bin/env"; }
 [ -d ".venv" ] || uv venv
 if [[ "$(uname)" == "Darwin" ]]; then
     uv sync
