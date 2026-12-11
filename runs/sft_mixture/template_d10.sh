@@ -3,11 +3,16 @@
 # Source this from an experiment script after setting:
 #   PRETRAIN_TAG         - tag of the existing pretraining checkpoint to start from
 #   SFT_TAG              - tag for the SFT output checkpoint
-#   SFT_TOKEN            - total number of SFT tokens to train on
+#   WANDB_RUN            - wandb run name
+#
+# Either provide a precomputed mixture directly:
+#   MIXTURE              - e.g. "tinygsm:4,metamathqa:2,magicoder:2,smoltalk:4"
+#
+# Or provide per-dataset shares (used to compute MIXTURE via mixture_calculator):
+#   TINYGSM_SHARE        - share of tinygsm in percent (e.g. 25)
 #   METAMATHQA_SHARE     - share of metamathqa in percent (e.g. 33.33)
 #   MAGICODER_SHARE      - share of magicoder in percent
 #   SMOLTALK_SHARE       - share of smoltalk in percent
-#   DATA_CONFIG          - path to data config JSON
 #
 # Optional overrides:
 #   NANOCHAT_BASE_DIR, NANOCHAT_DATA_DIR, NANOCHAT_TOKENIZER_DIR, NUM_WORKERS
@@ -19,11 +24,14 @@ set -e
 
 : "${PRETRAIN_TAG:?PRETRAIN_TAG must be set}"
 : "${SFT_TAG:?SFT_TAG must be set}"
-: "${TINYGSM_SHARE:?TINYGSM_SHARE must be set}"
-: "${METAMATHQA_SHARE:?METAMATHQA_SHARE must be set}"
-: "${MAGICODER_SHARE:?MAGICODER_SHARE must be set}"
-: "${SMOLTALK_SHARE:?SMOLTALK_SHARE must be set}"
 : "${WANDB_RUN:?WANDB_RUN must be set}"
+
+if [ -z "${MIXTURE:-}" ]; then
+    : "${TINYGSM_SHARE:?TINYGSM_SHARE must be set (or provide MIXTURE directly)}"
+    : "${METAMATHQA_SHARE:?METAMATHQA_SHARE must be set (or provide MIXTURE directly)}"
+    : "${MAGICODER_SHARE:?MAGICODER_SHARE must be set (or provide MIXTURE directly)}"
+    : "${SMOLTALK_SHARE:?SMOLTALK_SHARE must be set (or provide MIXTURE directly)}"
+fi
 
 SFT_TOKEN=600000000 # Just a rough estimate, FLOP limiting happens via the num-iterations parameter
 
@@ -79,7 +87,9 @@ ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 # 2. SFT
 rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
-MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $SFT_TOKEN --tinygsm-share $TINYGSM_SHARE --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
+if [ -z "${MIXTURE:-}" ]; then
+    MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $SFT_TOKEN --tinygsm-share $TINYGSM_SHARE --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
+fi
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
     --mixture=$MIXTURE \
