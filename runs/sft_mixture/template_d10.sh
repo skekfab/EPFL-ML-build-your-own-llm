@@ -19,14 +19,20 @@ set -e
 
 : "${PRETRAIN_TAG:?PRETRAIN_TAG must be set}"
 : "${SFT_TAG:?SFT_TAG must be set}"
-: "${SFT_TOKEN:?SFT_TOKEN must be set}"
+: "${TINYGSM_SHARE:?TINYGSM_SHARE must be set}"
 : "${METAMATHQA_SHARE:?METAMATHQA_SHARE must be set}"
 : "${MAGICODER_SHARE:?MAGICODER_SHARE must be set}"
 : "${SMOLTALK_SHARE:?SMOLTALK_SHARE must be set}"
-: "${DATA_CONFIG:?DATA_CONFIG (path to data config JSON) must be set}"
-: "${NANOCHAT_BASE_DIR:?NANOCHAT_BASE_DIR must be set}"
-: "${NANOCHAT_DATA_DIR:?NANOCHAT_DATA_DIR must be set}"
-: "${NANOCHAT_TOKENIZER_DIR:?NANOCHAT_TOKENIZER_DIR must be set}"
+: "${WANDB_RUN:?WANDB_RUN must be set}"
+
+SFT_TOKEN=600000000 # Just a rough estimate, FLOP limiting happens via the num-iterations parameter
+
+# Define directories
+DATA_CONFIG="configs/data/sft_mixture/sft_data.json"
+_data_name="$(basename "${DATA_CONFIG%.json}")"
+export NANOCHAT_DATA_DIR="/scratch/${USER}/data/${_data_name}"
+export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
+export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/sft_mixture"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
 export OMP_NUM_THREADS=1
@@ -53,33 +59,32 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # Our workflow #
 ################
-# 1. Symlink tokenizer and data so the run dir can find them (must already exist)
-ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
-# Also link into the data dir: prepare_data_parallel runs with NANOCHAT_BASE_DIR=$NANOCHAT_DATA_DIR,
-# so get_tokenizer() must find the tokenizer there too (needed for SFT data filters).
-ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_DATA_DIR/tokenizer"
-
-# Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
-_ORIG_BASE="$NANOCHAT_BASE_DIR"
-export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
-python -m scripts.prepare_data_parallel --config "$DATA_CONFIG" --num-workers "$NUM_WORKERS"
-export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-
-ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
-
 # Verify the pretraining checkpoint exists before proceeding
 if [ ! -d "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG" ]; then
     echo "ERROR: pretraining checkpoint not found at $NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG" >&2
     exit 1
 fi
 
+# Symlink tokenizer (already exists from pretraining experiment runs)
+ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
+
+# Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
+_ORIG_BASE="$NANOCHAT_BASE_DIR"
+export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
+python -m scripts.prepare_data --config "$DATA_CONFIG"
+export NANOCHAT_BASE_DIR="$_ORIG_BASE"
+
+ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
+
 
 # 2. SFT
 rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
-MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $SFT_TOKEN --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
+MIXTURE=$(python3 -m runs.sft_mixture.mixture_calculator --total-tokens $SFT_TOKEN --tinygsm-share $TINYGSM_SHARE --metamathqa-share $METAMATHQA_SHARE --magicoder-share $MAGICODER_SHARE --smoltalk-share $SMOLTALK_SHARE)
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
     --mixture=$MIXTURE \
+    --num-iterations=1146 \
+    --batch-size 512 \
     --device-batch-size=32 \
     --val-every=0 \
     --run=$WANDB_RUN

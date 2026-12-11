@@ -22,8 +22,8 @@
     {
       "model": "d10",
       "stage": "rl",
-      "math_tokens": 222495329,
-      "code_tokens": 222495329,
+      "math_tokens": 222495000,
+      "code_tokens": 222495000,
       "note": "Aim at 0.3*10^18 FLOPs"
     }
   ],

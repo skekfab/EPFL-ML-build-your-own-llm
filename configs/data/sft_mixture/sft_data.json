@@ -1,8 +1,6 @@
 {
-  "comment": "Downloads all available SFT data and applies avoids too long examples",
+  "comment": "All SFT datasets considered in our SFT mixture experiment",
   "sft": {
-    "gsm8k":      {"registry": "gsm8k"},
-    "mbpp":       {"registry": "mbpp"},
     "tinygsm":    {"registry": "tinygsm"},
     "metamathqa": {"registry": "metamathqa"},
     "magicoder":  {"registry": "magicoder"},

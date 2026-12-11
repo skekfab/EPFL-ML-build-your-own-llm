@@ -5,15 +5,27 @@
 
 ## Experiment
 
-We want to find a good configuration for the SFT mixture. In our experiment we only consider the datasets, which do not
-belong to RL to avoid any overlap. This leaves us with metamathqa, magicoder, and smoltalk. To limit the number of required
-runs, we decided to take three general approaches to avoid a fine granular grid search. We consider:
+We want to find a good configuration for the SFT mixture. In our experiment we exclude gsm8k and mbpp since they also belong
+to RL and are very small. For the remaining ones we have two stages:
 
-| Setting       | Mixture in percentages |
-|---------------|------------------------|
-| Equal weights | 33:33:33               |
-| Overweigh one | 50:25:25               |
-| Overweigh two | 40:40:20               |
+1. We give each one an equal share and then exclude each one individually. We then eliminiate the one with the worst
+   performance to get three remaining datasets.
+2. In the second step we overweight or underweight one of the remaining three to find the best combination
+
+| TinyGSM     | MetamathQA  | Magicoder | Smoltalk    | Note                |
+|-------------|-------------|-----------|-------------|---------------------|
+| 25          | 25          | 25        | 25          | baseline            |
+| 0           | 33          | 33        | 33          | Exclude one         |
+| 33          | 0           | 33        | 33          |                     |
+| 33          | 33          | 0         | 33          |                     |
+| 33          | 33          | 33        | 0           |                     |
+|             |             |           |             | Eliminate worst one |
+| overweight  |             | -         |             | Overweigh one       |
+|             | overweight  | -         |             |                     |
+|             |             | -         | overweight  |                     |
+| underweight |             | -         |             | Underweigh one      |
+|             | underweight | -         |             |                     |
+|             |             | -         | underweight |                     |
 
 ## Running the script
 
@@ -21,19 +33,25 @@ runs, we decided to take three general approaches to avoid a fine granular grid 
 # Connect to the cluster and clone the project
 cd EPFL-ML-build-your-own-llm
 
-srun --ntasks=1 --cpus-per-task=16 --mem=32G --gres=gpu:2 --time=2:00:00 --account=cs-433 --partition=l40s --qos=academic --pty bash
+# Before running the script for the first time, the checkpoint from the selected pretrain data must be copied over
+cp -r /scratch/huber/runs/pretraining_experiments/human_60_20_20/base_checkpoints/human_60_20_20/ /scratch/huber/runs/sft_mixture/base_checkpoints
+mv human_60_20_20 pretrain_base
 
-# The first time you are running the script, you need to build the base model (=pretrain checkpoint)
-sbatch runs/sft_mixture/train_base.sh
+# First stage
+sbatch runs/sft_mixture/all/sft_mixture-0_33_33_33.sh
+sbatch runs/sft_mixture/all/sft_mixture-33_0_33_33.sh
+sbatch runs/sft_mixture/all/sft_mixture-33_33_0_33.sh
+sbatch runs/sft_mixture/all/sft_mixture-33_33_33_0.sh
 
-# Only then you can test the different SFT mixtures
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-33_33_33.sh
+# Second stage
+# TODO
+sbatch runs/sft_mixture/sft_mixture-33_33_33.sh
 
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-50_25_25.sh
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-25_50_25.sh
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-25_25_50.sh
+sbatch runs/sft_mixture/sft_mixture-50_25_25.sh
+sbatch runs/sft_mixture/sft_mixture-25_50_25.sh
+sbatch runs/sft_mixture/sft_mixture-25_25_50.sh
 
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-40_40_20.sh
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-40_20_40.sh
-sbatch --dependency=afterok:<base-job-id> runs/sft_mixture/sft_mixture-20_40_40.sh
+sbatch runs/sft_mixture/sft_mixture-40_40_20.sh
+sbatch runs/sft_mixture/sft_mixture-40_20_40.sh
+sbatch runs/sft_mixture/sft_mixture-20_40_40.sh
 ```
