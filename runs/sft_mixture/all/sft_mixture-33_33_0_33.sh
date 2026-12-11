@@ -5,6 +5,8 @@
 #SBATCH --gres=gpu:2
 #SBATCH --time=0:45:00
 #SBATCH --account=cs-433
+#SBATCH --partition=l40s
+#SBATCH --qos=academic
 #SBATCH --output=/home/%u/results/sft_mixture/all/logs/sft_33_33_0_33_%j.out
 export NPROC=2 # Use two GPUs (match with sbatch argument)
 
