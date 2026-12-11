@@ -11,13 +11,16 @@
 
 : "${PRETRAIN_SFT_TAG:?PRETRAIN_SFT_TAG must be set}"
 : "${RL_TAG:?RL_TAG must be set}"
+: "${WANDB_RUN:?WANDB_RUN must be set}"
 
-: "${NANOCHAT_DATA_DIR:?NANOCHAT_DATA_DIR must be set}"
-: "${NANOCHAT_TOKENIZER_DIR:?NANOCHAT_TOKENIZER_DIR must be set}"
-: "${NANOCHAT_BASE_DIR:?NANOCHAT_BASE_DIR must be set}"
-
-WANDB_RUN="${WANDB_RUN:-rl_mixture-$RL_TAG}"
+# Define directories
+export NANOCHAT_DATA_DIR="/scratch/${USER}/data/rl"
+export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
+export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/rl_mixture"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
+
+# C_RL ≈ 1.35*F*T_RL
+RL_TOKEN=444990000 # giving us ~0.3*10^18 FLOPs
 
 
 ###########################################
@@ -52,46 +55,24 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # Our workflow #
 ################
-# 1. Train tokenizer
-# If the tokenizer does not yet exist, build locally and copy over
-if [ -d "$NANOCHAT_TOKENIZER_DIR/tokenizer" ]; then
-    echo "Tokenizer already built, reusing $NANOCHAT_TOKENIZER_DIR"
-else
-    _ORIG_BASE="$NANOCHAT_BASE_DIR"
-    _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
-    export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
-    python -m scripts.prepare_data_parallel --config configs/data/baseline.json --only fineweb --num-workers "$NUM_WORKERS"
-    python -m scripts.tok_train
-    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-    rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
+# Verify the SFT checkpoint exists before proceeding
+if [ ! -d "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$PRETRAIN_SFT_TAG" ]; then
+    echo "ERROR: SFT checkpoint not found at $NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_SFT_TAG" >&2
+    exit 1
 fi
 
-# Use symlink to include the tokenizer in the nanochat dir of the run
+# Symlink tokenizer (already exists from pretraining experiment runs)
 ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
 
-
-# 2. Load all data
-# If the data does not yet exist, build on local NVMe (/tmp) to avoid long access times and then copy over
-if [ -d "$NANOCHAT_DATA_DIR/data/rl" ]; then
-    echo "Data already built, reusing $NANOCHAT_DATA_DIR"
-else
-    _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
-    _ORIG_BASE="$NANOCHAT_BASE_DIR"
-    export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data_parallel --rl
-    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-    rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
-fi
-
-# Use symlink to include the data in the nanochat dir of the run
+# Ensure all RL data sources are built (idempotent: skips already-built sources)
+_ORIG_BASE="$NANOCHAT_BASE_DIR"
+export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
+python -m scripts.prepare_data --rl
+export NANOCHAT_BASE_DIR="$_ORIG_BASE"
 ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
-# 3. RL
-if [ ! -d "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$PRETRAIN_SFT_TAG" ]; then
-    echo "ERROR: SFT checkpoint not found at $NANOCHAT_BASE_DIR/chatsft_checkpoints/$PRETRAIN_SFT_TAG" >&2
-    exit 1
-fi
+# Perform RL
 rm -rf "$NANOCHAT_BASE_DIR/chatrl_checkpoints/$RL_TAG"
 CODE_TOKEN=$(( RL_TOKEN * CODE_SHARE / 100 ))
 MATH_TOKEN=$(( RL_TOKEN * MATH_SHARE / 100 ))
