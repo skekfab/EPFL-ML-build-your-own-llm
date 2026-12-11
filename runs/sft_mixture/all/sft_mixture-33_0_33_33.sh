@@ -17,5 +17,5 @@ PRETRAIN_TAG="pretrain_base"
 SFT_TAG="sft_${TINYGSM_SHARE}_${METAMATHQA_SHARE}_${MAGICODER_SHARE}_${SMOLTALK_SHARE}"
 WANDB_RUN="${WANDB_RUN:-sft_mixture-$SFT_TAG}"
 
-if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../.." && pwd)"; fi
+if [[ "$0" == *"/slurm_script" ]]; then _PROJ="$SLURM_SUBMIT_DIR"; else _PROJ="$(cd "$(dirname "$0")/../../.." && pwd)"; fi
 source "$_PROJ/runs/sft_mixture/template_d10.sh"
