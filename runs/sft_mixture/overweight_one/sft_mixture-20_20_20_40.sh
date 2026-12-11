@@ -7,13 +7,13 @@
 #SBATCH --account=cs-433
 #SBATCH --partition=l40s
 #SBATCH --qos=academic
-#SBATCH --output=/home/%u/results/sft_mixture/overweight_one/logs/sft_20_20_40_20_%j.out
+#SBATCH --output=/home/%u/results/sft_mixture/overweight_one/logs/sft_20_20_20_40_%j.out
 export NPROC=2 # Use two GPUs (match with sbatch argument)
 
 TINYGSM_SHARE=20
 METAMATHQA_SHARE=20
-MAGICODER_SHARE=40
-SMOLTALK_SHARE=20
+MAGICODER_SHARE=20
+SMOLTALK_SHARE=40
 
 PRETRAIN_TAG="pretrain_base"
 SFT_TAG="sft_${TINYGSM_SHARE}_${METAMATHQA_SHARE}_${MAGICODER_SHARE}_${SMOLTALK_SHARE}"
