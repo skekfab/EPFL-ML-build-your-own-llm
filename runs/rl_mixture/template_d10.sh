@@ -18,8 +18,8 @@ export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
 export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/rl_mixture"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
-# C_RL ≈ 1.35*F*T_RL
-RL_TOKEN=444990000 # giving us ~0.3*10^18 FLOPs
+# Calculated via plan_budget.py
+RL_TOKEN=178000000 # giving us ~0.3*10^18 FLOPs
 
 
 ###########################################

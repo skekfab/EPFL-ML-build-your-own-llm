@@ -33,7 +33,7 @@ if [ -z "${MIXTURE:-}" ]; then
     : "${SMOLTALK_SHARE:?SMOLTALK_SHARE must be set (or provide MIXTURE directly)}"
 fi
 
-SFT_TOKEN=600000000 # Just a rough estimate, FLOP limiting happens via the num-iterations parameter
+SFT_TOKEN=1000000000 # Just a rough estimate, FLOP limiting happens via the num-iterations parameter
 
 # Define directories
 DATA_CONFIG="configs/data/sft_mixture/sft_data.json"
@@ -93,7 +93,7 @@ fi
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
     --mixture=$MIXTURE \
-    --num-iterations=1146 \
+    --num-iterations=1833 \
     --batch-size 512 \
     --device-batch-size=32 \
     --val-every=0 \
