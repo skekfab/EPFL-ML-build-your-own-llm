@@ -116,20 +116,10 @@ rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 #   This leaves us with metamathqa, magicoder, and smoltalk.
 #   For now we want to have a 33:33:33 ratio for SFT
 
-# Distribution
-#    7.57764 epochs metamathqa   200246576/52851918 * 2
-#   18.27644 epochs magicoder    200246576/21913080 * 2
-#    3.08834 epochs smoltalk     200246576/129678710 * 2
-
-# Distribution of 600,739,727 tokens
-# tinygsm:   571,710,886   --> 600,739,727 / 571,710,886 =  1.0507753861  --> *2 =  2.10155
-# metamathqa: 52,851,918   --> 600,739,727 /  52,850,588 = 11.3667557871  --> *2 = 22.73351
-# magicoder:  21,913,080   --> 600,739,727 /  25,784,148 = 23.2988007593  --> *2 = 46.59760
-# smoltalk:  129,678,710   --> 600,739,727 / 328,378,468 =  1.8294126611  --> *2 =  3.65882
-
+# python -m runs.sft_mixture.mixture_calculator --total-tokens=955166764 --tinygsm-share=25 --metamathqa-share=25 --magicoder-share=25 --smoltalk-share=25
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="tinygsm:3.65882,metamathqa:22.73351,magicoder:46.59760,smoltalk:3.65882" \
+    --mixture="tinygsm:0.8353582,metamathqa:9.0364819,magicoder:18.5223643,smoltalk:1.4543687" \
     --num-iterations=1146 \
     --batch-size 512 \
     --device-batch-size=32 \
