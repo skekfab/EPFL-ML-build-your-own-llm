@@ -9,14 +9,14 @@ def get_pretraining_iterations(pretrain_flops: int) -> int:
     """
     # Formula (1) in report
     # C_pretrain = 6(N + 2ndT )D
-    N = 70_123_520  # d4
+    N = 70_123_520  # d10
     n = 10
     d = 64 * n
     T = 1024
     D = pretrain_flops / (6 * (N + 2 * n * d * T))
 
     # The calculation below stems from the base_train.py script
-    # x tokens / 256 sequences / 1024 tokens = y iterations
+    # x tokens / 512 sequences / 1024 tokens = y iterations (requires batch_size=512)
     return int(D / 512 / 1024)
 
 

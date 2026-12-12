@@ -1,13 +1,4 @@
 #!/bin/bash
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=32G
-#SBATCH --gres=gpu:2
-#SBATCH --time=18:00:00
-#SBATCH --account=cs-433
-#SBATCH --output=/home/%u/results/flop_allocation/logs/rl_${PRETRAIN_SHARE}_${SFT_SHARE}_${RL_SHARE}_%j.out
-export NPROC=2 # Use two GPUs (match with sbatch argument)
-
 #################
 # Configuration #
 #################
@@ -16,22 +7,22 @@ export NPROC=2 # Use two GPUs (match with sbatch argument)
 : "${PRETRAIN_SHARE:?PRETRAIN_SHARE must be set}"
 : "${SFT_SHARE:?SFT_SHARE must be set}"
 : "${RL_SHARE:?RL_SHARE must be set}"
-: "${MATH_TOKENS:?MATH_TOKENS must be set}"
-: "${CODE_TOKENS:?CODE_TOKENS must be set}"
+: "${MATH_SHARE:?MATH_SHARE must be set}"
 
 PRETRAIN_TAG="pretrain_${PRETRAIN_SHARE}"
 SFT_TAG="sft_${PRETRAIN_SHARE}_${SFT_SHARE}"
 RL_TAG="rl_${PRETRAIN_SHARE}_${SFT_SHARE}_${RL_SHARE}"
 WANDB_RUN="${WANDB_RUN:-flop_allocation-$RL_TAG}"
+TOTAL_FLOPS="3e18"
+export NPROC=2 # Use two GPUs
 
-DATA_CONFIG="configs/data/pretraining_experiments/embedding_70_15_15.json"
-PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/70_15_15.json"
+DATA_CONFIG="configs/data/pretraining_experiments/human.json"
+PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/60_20_20.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
-_base="/scratch/izar/${USER}/flop_allocation"
-export NANOCHAT_DATA_DIR="$_base/data/${_data_name}/nanochat"
-export NANOCHAT_TOKENIZER_DIR="$_base/tokenizer/nanochat"
-export NANOCHAT_BASE_DIR="$_base/runs/${PRETRAIN_TAG}/nanochat"
+export NANOCHAT_DATA_DIR="/scratch/${USER}/data/${_data_name}"
+export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
+export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/flop_allocation/${PRETRAIN_TAG}"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
 
 
@@ -52,7 +43,7 @@ mkdir -p "$HOME_RESULTS"/{evaluation,logs}
 _unique() { local p="$1" n=1; while [ -e "$p" ]; do p="${1}_${n}"; n=$((n+1)); done; printf '%s' "$p"; }
 
 # Python environment (uv)
-command -v uv &> /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+command -v uv &> /dev/null || { curl -LsSf https://astral.sh/uv/install.sh | sh && source "$HOME/.local/bin/env"; }
 [ -d ".venv" ] || uv venv
 if [[ "$(uname)" == "Darwin" ]]; then
     uv sync
@@ -67,50 +58,28 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # Our workflow #
 ################
-# 1. Train tokenizer
-# If the tokenizer does not yet exist, build locally and copy over
-if [ -d "$NANOCHAT_TOKENIZER_DIR/tokenizer" ]; then
-    echo "Tokenizer already built, reusing $NANOCHAT_TOKENIZER_DIR"
-else
-    _ORIG_BASE="$NANOCHAT_BASE_DIR"
-    _TOK_LOCAL="/tmp/${SLURM_JOB_ID:-$$}/tok"
-    export NANOCHAT_BASE_DIR="$_TOK_LOCAL"
-    python -m scripts.prepare_data_parallel --config configs/data/baseline.json --only fineweb --num-workers "$NUM_WORKERS"
-    python -m scripts.tok_train
-    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-    rsync -a "$_TOK_LOCAL/" "$NANOCHAT_TOKENIZER_DIR/"
-fi
-
-# Use symlink to include the tokenizer in the nanochat dir of the run
+# Symlink tokenizer (already exists from pretraining experiment runs)
 ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
 
+# Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
+_ORIG_BASE="$NANOCHAT_BASE_DIR"
+export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
+python -m scripts.prepare_data --config "$DATA_CONFIG"
+export NANOCHAT_BASE_DIR="$_ORIG_BASE"
 
-# 2. Load all data
-# If the data does not yet exist, build on local NVMe (/tmp) to avoid long access times and then copy over
-if [ -d "$NANOCHAT_DATA_DIR/data/rl" ]; then
-    echo "Data already built, reusing $NANOCHAT_DATA_DIR"
-else
-    _LOCAL_NANOCHAT="/tmp/${SLURM_JOB_ID:-$$}/nanochat"
-    _ORIG_BASE="$NANOCHAT_BASE_DIR"
-    export NANOCHAT_BASE_DIR="$_LOCAL_NANOCHAT"
-    python -m scripts.prepare_data_parallel --rl
-    export NANOCHAT_BASE_DIR="$_ORIG_BASE"
-    rsync -a "$_LOCAL_NANOCHAT/" "$NANOCHAT_DATA_DIR/"
-fi
-
-# Use symlink to include the data in the nanochat dir of the run
 ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
 
 
-# 3. RL
+# RL
 rm -rf "$NANOCHAT_BASE_DIR/chatrl_checkpoints/$RL_TAG"
-read ADJUSTED_MATH_TOKENS ADJUSTED_CODE_TOKENS <<< $(python3 -m runs.flop_allocation.flop_calculator rl $PRETRAIN_SHARE $RL_SHARE $MATH_TOKENS $CODE_TOKENS)
+read MATH_TOKENS CODE_TOKENS <<< $(python3 -m runs.flop_allocation.flop_calculator rl --total-flops=$TOTAL_FLOPS --pretrain-share=$PRETRAIN_SHARE --rl-share=$RL_SHARE --math-share=$MATH_SHARE)
 $LAUNCH scripts.chat_rl $SEP \
     --model-tag=$SFT_TAG --output-tag=$RL_TAG \
-    --math-tokens=$ADJUSTED_MATH_TOKENS \
-    --code-tokens=$ADJUSTED_CODE_TOKENS \
+    --math-tokens=$MATH_TOKENS \
+    --code-tokens=$CODE_TOKENS \
+    --save-every=500 \
     --run=$WANDB_RUN
 
 
-# 4. Evaluate RL
+# Evaluate RL
 $LAUNCH scripts.evaluate $SEP --model rl:$RL_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${RL_TAG}.json")"
