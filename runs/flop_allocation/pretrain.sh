@@ -19,7 +19,7 @@ PRETRAIN_TAG="pretrain_${PRETRAIN_SHARE}"
 WANDB_RUN="${WANDB_RUN:-flop_allocation-$PRETRAIN_TAG}"
 TOTAL_FLOPS="3e18"
 
-DATA_CONFIG="configs/data/pretraining_experiments/human_60_20_20.json"
+DATA_CONFIG="configs/data/pretraining_experiments/human.json"
 PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/60_20_20.json"
 
 _data_name="$(basename "${DATA_CONFIG%.json}")"
