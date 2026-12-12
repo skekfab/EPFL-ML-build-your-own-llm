@@ -8,9 +8,15 @@
 : "${CODE_SHARE:?CODE_SHARE must be set}"
 : "${MATH_SHARE:?MATH_SHARE must be set}"
 
-: "${PRETRAIN_SFT_TAG:?PRETRAIN_SFT_TAG must be set}"
-: "${RL_TAG:?RL_TAG must be set}"
-: "${WANDB_RUN:?WANDB_RUN must be set}"
+# Ensure code and math share sum to 100
+if [ $(( CODE_SHARE + MATH_SHARE )) -ne 100 ]; then
+    echo "ERROR: CODE_SHARE ($CODE_SHARE) + MATH_SHARE ($MATH_SHARE) must equal 100" >&2
+    exit 1
+fi
+
+PRETRAIN_SFT_TAG="pretrain_sft_base"
+RL_TAG="rl_${CODE_SHARE}_${MATH_SHARE}"
+WANDB_RUN="${WANDB_RUN:-rl_mixture-$RL_TAG}"
 
 # Define directories
 export NANOCHAT_DATA_DIR="/scratch/${USER}/data/rl"
