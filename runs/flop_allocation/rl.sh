@@ -77,7 +77,7 @@ $LAUNCH scripts.chat_rl $SEP \
     --model-tag=$SFT_TAG --output-tag=$RL_TAG \
     --math-tokens=$MATH_TOKENS \
     --code-tokens=$CODE_TOKENS \
-    --save-every=500 \
+    --save-every=50 \
     --run=$WANDB_RUN
 
 
