@@ -5,7 +5,6 @@
 #################
 
 # Expected arguments
-: "${RL_TOKEN:?RL_TOKEN must be set}"
 : "${CODE_SHARE:?CODE_SHARE must be set}"
 : "${MATH_SHARE:?MATH_SHARE must be set}"
 
