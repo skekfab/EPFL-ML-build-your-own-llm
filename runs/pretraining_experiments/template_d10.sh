@@ -120,7 +120,7 @@ rm -rf "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG"
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
     --mixture="tinygsm:2.8997578,metamathqa:9.0364819,magicoder:18.5223643,smoltalk:1.4543687" \
-    --num-iterations=1146 \
+    --num-iterations=1833 \
     --batch-size 512 \
     --device-batch-size=32 \
     --val-every=0 \
