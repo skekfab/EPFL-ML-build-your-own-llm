@@ -85,7 +85,7 @@ $LAUNCH scripts.chat_rl $SEP \
     --model-tag=$PRETRAIN_SFT_TAG --output-tag=$RL_TAG \
     --code-tokens=$CODE_TOKEN \
     --math-tokens=$MATH_TOKEN \
-    --save-every=20 \
+    --save-every=200 \
     --run=$WANDB_RUN
 
 # 4. Evaluate RL
