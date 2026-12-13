@@ -1,0 +1,34 @@
+{
+  "comment": "Data mixture for the submitted model. The pretraining configuration is used from human and only uses rule-based filtering without any ML model.",
+  "pretrain": {
+    "fineweb": {
+      "registry": "fineweb",
+      "filter": "student_code.pretraining_experiments.filters.human_filter:fineweb_filter",
+      "data_flops": 0
+    },
+    "finemath": {
+      "registry": "finemath",
+      "filter": "student_code.pretraining_experiments.filters.human_filter:finemath_filter",
+      "data_flops": 0
+    },
+    "codeparrot": {
+      "registry": "codeparrot",
+      "filter": "student_code.pretraining_experiments.filters.human_filter:codeparrot_filter",
+      "data_flops": 0
+    }
+  },
+  "sft": {
+    "tinygsm": {
+      "registry": "tinygsm"
+    },
+    "metamathqa": {
+      "registry": "metamathqa"
+    },
+    "magicoder": {
+      "registry": "magicoder"
+    },
+    "smoltalk": {
+      "registry": "smoltalk"
+    }
+  }
+}
