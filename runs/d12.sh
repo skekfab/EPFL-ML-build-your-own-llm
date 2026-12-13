@@ -65,7 +65,7 @@ $LAUNCH scripts.chat_sft $SEP \
 # 6. Evaluate SFT
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
 
-# 8. Evaluate RL
+# 7. Run RL
 $LAUNCH scripts.chat_rl $SEP \
     --model-tag=$SFT_TAG --output-tag=$RL_TAG \
     --math-tokens=34459654 \
@@ -73,5 +73,8 @@ $LAUNCH scripts.chat_rl $SEP \
     --save-every=0 \
     --run=$WANDB_RUN
 
-# 7. Package as submission (remember to fill in submission/data_card.json afterwards)
-python -m scripts.make_submission --model sft:$SFT_TAG --runner runs/experiment.sh --out submission_d12
+# 8. Evaluate RL
+$LAUNCH scripts.evaluate $SEP --model rl:$RL_TAG --output results/${RL_TAG}.json
+
+# 9. Package as submission (remember to fill in submission/data_card.json afterwards)
+python -m scripts.make_submission --model rl:$RL_TAG --runner runs/d12.sh --out submission_d12
