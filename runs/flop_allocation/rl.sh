@@ -16,11 +16,7 @@ WANDB_RUN="${WANDB_RUN:-flop_allocation-$RL_TAG}"
 TOTAL_FLOPS="3e18"
 export NPROC=2 # Use two GPUs
 
-DATA_CONFIG="configs/data/pretraining_experiments/human.json"
-PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/60_20_20.json"
-
-_data_name="$(basename "${DATA_CONFIG%.json}")"
-export NANOCHAT_DATA_DIR="/scratch/${USER}/data/${_data_name}"
+export NANOCHAT_DATA_DIR="/scratch/${USER}/data/rl"
 export NANOCHAT_TOKENIZER_DIR="/scratch/${USER}/tokenizer"
 export NANOCHAT_BASE_DIR="/scratch/${USER}/runs/flop_allocation/${PRETRAIN_TAG}"
 mkdir -p "$NANOCHAT_BASE_DIR" "$NANOCHAT_DATA_DIR" "$NANOCHAT_TOKENIZER_DIR"
