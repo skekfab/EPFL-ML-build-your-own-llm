@@ -60,7 +60,7 @@ ln -sfn "$NANOCHAT_TOKENIZER_DIR/tokenizer" "$NANOCHAT_BASE_DIR/tokenizer"
 # Ensure all SFT data sources in DATA_CONFIG are built (idempotent: skips already-built sources)
 _ORIG_BASE="$NANOCHAT_BASE_DIR"
 export NANOCHAT_BASE_DIR="$NANOCHAT_DATA_DIR"
-python -m scripts.prepare_data --config "$DATA_CONFIG"
+python -m scripts.prepare_data --rl
 export NANOCHAT_BASE_DIR="$_ORIG_BASE"
 
 ln -sfn "$NANOCHAT_DATA_DIR/data" "$NANOCHAT_BASE_DIR/data"
