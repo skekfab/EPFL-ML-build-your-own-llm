@@ -7,7 +7,7 @@ similarity to the top-5 most similar gold example embeddings. The resulting
 distribution is saved as a CSV with columns: bin_start, bin_end, count, token_count.
 
 Usage:
-    python student_code/data_pretraining/calculate_embedding_distribution.py \
+    python student_code/pretraining_experiments/calculate_embedding_distribution.py \
         --embeddings student_data/embeddings/fineweb_embeddings.parquet \
         --gold student_data/gold_examples/gold_examples__fineweb.json
 """

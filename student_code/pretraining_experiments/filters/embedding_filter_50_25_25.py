@@ -2,7 +2,7 @@ from pathlib import Path
 
 from model2vec import StaticModel
 
-from student_code.data_pretraining.filters.embedding_filter import EmbeddingFilter
+from student_code.pretraining_experiments.filters.embedding_filter import EmbeddingFilter
 
 _MODEL_ID = "minishlab/blink-8M"
 _ROOT = Path(__file__).parent.parent.parent.parent

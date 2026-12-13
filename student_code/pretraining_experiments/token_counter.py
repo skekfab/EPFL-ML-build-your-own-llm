@@ -5,8 +5,8 @@ Pretraining work is distributed at row-group granularity; SFT/RL at line-chunk g
 MPS/GPU is not used — BPE tokenization is CPU-only.
 
 Usage:
-    python -m student_code.data_pretraining.token_counter
-    python -m student_code.data_pretraining.token_counter --path nanochat_output --workers 8
+    python -m student_code.pretraining_experiments.token_counter
+    python -m student_code.pretraining_experiments.token_counter --path nanochat_output --workers 8
 """
 
 import argparse

@@ -1,60 +1,233 @@
-# Student notes
+# Maximizing LLM Performance Within Limited Compute
 
 [![Overleaf Report](https://img.shields.io/badge/Overleaf_Paper-Open-green)](https://www.overleaf.com/project/6b0315b85fd79bc4bcea7102)
+[![HotCRP Submission Site](https://img.shields.io/badge/HotCRP_Submission_Site-Open-ff7f7f)](https://mlcourse.epfl.ch/)
 
 > [!NOTE]
-> This is a readme file from us, the students. The original one has not been modified and can be found
+> This is a readme file from us, the students. The original one of the template has not been modified and can be found
 > under [README-original.md](README-original.md).
 
-## Setup
+This repository contains the code of the EPFL CS-433 fall class for the project 2, where we chose to maximize LLM performance
+within limited compute. For the general structure of our approach, notably a detailed description of our methodology and the
+individual experiments, please refer to the written report. The documentation inside the repository focuses on the code and
+assumes a basic familiarity with the goal of each project.
+
+## Project Structure
+
+The repository is based on the [provided template](https://github.com/epfml/CS433-project-build-your-own-llm) and our
+additions to its are structured according to our experiments. This means, e.g. that `runs` contains one folder for each
+experiment with all necessary scripts inside. In addition, we created the following folders:
+
+| Directory         | Usage                                                                                                                                                                                                                                                                                                                      |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `student_code`    | Custom coding like exploratory data analysis or our filters for pretraining data selection                                                                                                                                                                                                                                 |
+| `student_data`    | Data storage to avoid re-computation each time. This folder was only used for the pretraining experiments and did not make it into the final project.                                                                                                                                                                      |
+| `student_results` | This directory contains the evaluation via `scripts.evaluate` for all of our numbers used in our written report. They are sorted by each experiment. Note that whenever possible, we avoid to recompute numbers and therefore sometimes numbers, which appear to be missing were already obtained in the experiment before |
+
+Whilst familiarizing ourselves with the project, we noted down the structure of the nanochat output directory. Although, we
+do not expect this to be helpful for the TAs, it was definitely helpful for us.
+
+| Directory             | Usage                                         |
+|-----------------------|-----------------------------------------------|
+| `raw`                 | Raw data download from huggingface            |
+| `data`                | Proecessed data via the `prepare_data` script |
+| `tokenizer`           | Trained tokenizer                             |
+| `base_checkpoints`    | Pretraining checkpoints                       |
+| `chatsft_checkpoints` | SFT checkpoints                               |
+| `chatrl_checkpoints`  | RL checkpoints                                |
+
+## Usage
+
+### Local Setup
+
+To get hands-on experience and enable development, it is best to set up the project locally via the workflow below.
 
 ```zsh
-# Install uv and select suitable python version (ideally 3.13)
+# [Optional] If you use pyenv, locally select 3.13
+pyenv local 3.13
+
+# Create uv virtual environment with suitable python version (ideally 3.13) and install dependencies
 uv venv --python $(pyenv which python)
 uv sync --dev
 
 # Nanochat folder setup
 mkdir nanochat_output
+# Insert the correct path in the NANOCHAT_BASE_DIR both in .env and the command
 cp .env.example .env
-# Insert the correct path in the NANOCHAT_BASE_DIR
 export NANOCHAT_BASE_DIR=<Path-to-your-project>/nanochat_output
 
 # From here take a look at the experiments or familiarize yourself with the codebase
 ```
 
-## Experiments
+### Cluster usage
 
-We conducted several experiments throughout our paper. For their individual purpose it is best to check the written report.
-From the code perspective, each experiment has is composed of the scripts used to run it on the cluster as well as potential
-custom coding.
+Since actual model training on our local laptops is not feasible, we used the provided clusters. Throughout the project, the
+availability thereof changed and hence, we migrated from Izar to Kuma and lastly to RCP. Both Izar and Kuma are Slurm-based,
+whereas RCP uses runai for its organization. The migration is the reason why some scripts contain sbatch directives, which
+are not applicable to RCP.
 
-| Experiment              | Cluster scripts                                                 | Code                                                          |
-|-------------------------|-----------------------------------------------------------------|---------------------------------------------------------------|
-| Pretraining experiments | [Scripts documentation](runs/pretraining_experiments/README.md) | [Code documentation](student_code/data_pretraining/README.md) |
-| SFT mixture             | [Scripts documentation](runs/sft_mixture/README.md)             | -                                                             |
-| RL mixture              | [Scripts documentation](runs/rl_mixture/README.md)              | -                                                             |
-| FLOP allocation         | [Scripts documentation](runs/flop_allocation/README.md)         | -                                                             |
+The scripts use multiple different storage locations to optimize for speed and avoid rebuilding the same data or overwriting
+built data from previous configurations. The used directories are listed below. To keep the disk usage low, symlinks are used
+for the tokenizer and data.
 
-## Chatting with your model
+| Cluster directory                           | Usage                                                                                                                                         |
+|---------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `/tmp`                                      | Building the dataset requires a lot of I/O, which for performance reasons should be locally. '/tmp' is the local storage of the compute node. |
+| `/scratch`                                  | Persistent storage across runs                                                                                                                |
+| `/scratch/.../tokenizer`                    | Store the tokenizer                                                                                                                           |
+| `/scratch/.../data/<config>`                | Store the built dataset of a config                                                                                                           |
+| `/scratch/.../runs/<experiment_name>/<tag>` | Store the results of an individual run. The tokenizer and dataset are linked                                                                  |
+| `/home/<user>/results`                      | Persistent storage of the run results                                                                                                         |
+
+To connect to the cluster and execute the scripts, use the commands below:
+
+<details>
+<summary>Izar / Kuma</summary>
+
+**Initial setup**
+
+```zsh
+# Use the EPFL people directory to find your username (often only the lastname)
+# Note: this requires you to be in EPFL VPN
+ssh <username>@kuma.hpc.epfl.ch
+
+# Requires you to have a token
+# https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic
+git clone https://github.com/skekfab/EPFL-ML-build-your-own-llm.git
+
+# [Optional] Set up tracking via WandB
+# Install uv and create venv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+source .venv/bin/activate
+wandb login
+```
+
+**Adjacent usage**
+
+```zsh
+# Use the EPFL people directory to find your username (often only the lastname)
+ssh <username>@kuma.hpc.epfl.ch
+
+# !Important! The scripts require you to be in the project root when submitting jobs
+cd EPFL-ML-build-your-own-llm
+
+# Submit background job
+sbatch runs/pretraining_experiments/plain_100_0_0.sh
+
+# Get an interactive shell
+srun --ntasks=1 --cpus-per-task=32 --mem=32G --gres=gpu:1 --time=2:00:00 --account=cs-433 --pty bash
+bash runs/pretraining_experiments/plain_100_0_0.sh
+
+# Get information about the job(s)
+squeue -u $USER --start
+sacct -u $USER --format=JobID,JobName,State,Start,End,Elapsed
+scancel <job-id>
+
+# View ressource usage of job
+squeue -j <job-id> -o "%N"
+ssh <node-id>
+htop
+nvidia-smi
+
+# Download results to your local machine
+rsync -avz --progress <username>@kuma.hpc.epfl.ch:/home/<username>/results student_results/cluster_dump
+```
+
+</details>
+
+<details>
+<summary>RCP</summary>
+
+**Initial setup**
+To get a better understanding of the cluster, we highly recommend the official
+EPFL [onboarding fast track](https://wiki.rcp.epfl.ch/home/CaaS/Onboarding_Fast_Track) and
+the [data journey](https://wiki.rcp.epfl.ch/en/home/CaaS/storage-data-journey). To connect to the cluster, clone the project,
+and set up tracking via WandB, follow the description below.
+
+```zsh
+# Use the EPFL people directory to find your username (often only the lastname)
+# Note: this requires you to be in EPFL VPN
+ssh <username>@jumphost.rcp.epfl.ch
+
+# Requires you to have a token
+# https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic
+git clone https://github.com/skekfab/EPFL-ML-build-your-own-llm.git
+
+# [Optional] Set up tracking via WandB
+# Install uv and create venv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
+source .venv/bin/activate
+wandb login
+```
+
+**Adjacent usage**
+
+```zsh
+export RCP_CAAS_GASPAR=huber
+# Get uid and gid via `echo -e "-> uid: $(id -u)\n-> gid: $(id -g)\n-> groups $(id)"` on jumphost
+export RCP_CAAS_UID=<uid>
+export RCP_CAAS_GID=<gid>
+export RCP_CAAS_LABSCRATCH="course-cs-433-scratch-g15"
+export RCP_CAAS_IMAGE=nvcr.io/nvidia/pytorch:25.03-py3
+export RCP_CAAS_GPU=2
+# Node pool options: v100, a100-40g, h100, h200, b300
+export RCP_CAAS_NODE_POOL="a100-40g"
+
+runai submit \
+  --image ${RCP_CAAS_IMAGE}  \
+  --gpu ${RCP_CAAS_GPU} \
+  --node-pools ${RCP_CAAS_NODE_POOL} \
+  --preemptible \
+  --environment USER=${RCP_CAAS_GASPAR} \
+  --environment HOME="/home/${RCP_CAAS_GASPAR}" \
+  --run-as-uid ${RCP_CAAS_UID} \
+  --run-as-gid ${RCP_CAAS_GID} \
+  --existing-pvc claimname=${RCP_CAAS_LABSCRATCH},path=/scratch/${RCP_CAAS_GASPAR} \
+  --existing-pvc claimname=home,path=/home/${RCP_CAAS_GASPAR} \
+  --command \
+  -- /bin/bash -c "cd ~/EPFL-ML-build-your-own-llm/ && bash runs/<path_to_your script>.sh"
+
+# Or use the below options for an interactive job
+  --interactive \
+  --command \
+  -- /bin/bash -ic "sleep 7200"
+
+# Some useful commands to interact with the cluster
+runai list jobs
+runai exec -it <job-id> -- /bin/bash
+runai logs <job-id>
+runai delete job <job-id>
+```
+
+</details>
+
+### (Re)building the submission
+
+```zsh
+# Run on the cluster
+NPROC=2 TAG=sumbission WANDB_RUN=submission NANOCHAT_BASE_DIR=/scratch/$USER/runs/submission bash runs/experiment.sh
+```
+
+### Chatting with a trained model
 
 ```zsh
 export NANOCHAT_BASE_DIR=<Path-to-your-project>/nanochat_output
-rsync -avz --progress <username>@kuma.hpc.epfl.ch:/scratch/<username>/runs/<your_checkpoint> nanochat_output/chatsft_checkpoints
+# Download model checkpoint
+rsync -avz --progress <username>@kuma.hpc.epfl.ch:/scratch/<username>/runs/<path_to_your_checkpoint> nanochat_output/chatsft_checkpoints
 python -m scripts.chat_cli --model d10
 ```
 
-## Nanochat directory
+## Experiments
 
-When getting started with familiarizing with the project, it can be helpful to take a closer look at the structure of the
-nanochat output directory.
+We conducted several experiments throughout our paper. For their individual purpose it is best to check the written report.
+From the code perspective, each experiment is composed of the scripts used to run it on the cluster as well as potential
+custom coding. The order in the table reflects the order in which we executed the experiments.
 
-| Directory                      | Usage                                                 |
-|--------------------------------|-------------------------------------------------------|
-| `raw`                          | Raw pretraining data download from huggingface        |
-| `task_data`                    | Raw SFT and RL data download from huggingface         |
-| `data`                         | Proecessed data via the `prepare_data` script         |
-| `tokenizer`                    | Trained tokenizer                                     |
-| `base_checkpoints`             | Pretraining checkpoints                               |
-| `chatsft_checkpoints`          | SFT checkpoints                                       |
-| `chatrl_checkpoints`           | RL checkpoints                                        |
-| `submission_<sumbission_name>` | Output of submission via the `make_submission` script |
+| Experiment              | Cluster scripts                                                 | Code                                                                 |
+|-------------------------|-----------------------------------------------------------------|----------------------------------------------------------------------|
+| Pretraining experiments | [Scripts documentation](runs/pretraining_experiments/README.md) | [Code documentation](student_code/pretraining_experiments/README.md) |
+| SFT mixture             | [Scripts documentation](runs/sft_mixture/README.md)             | -                                                                    |
+| RL mixture              | [Scripts documentation](runs/rl_mixture/README.md)              | -                                                                    |
+| FLOP allocation         | [Scripts documentation](runs/flop_allocation/README.md)         | -                                                                    |

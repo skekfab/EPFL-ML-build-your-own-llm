@@ -1,9 +1,9 @@
 {
   "comment": "Pretraining experiment dataset with manual filtering.",
   "pretrain": {
-    "fineweb":    {"registry": "fineweb", "filter": "student_code.data_pretraining.filters.embedding_filter_70_15_15:fineweb_filter"},
-    "finemath":   {"registry": "finemath", "filter": "student_code.data_pretraining.filters.embedding_filter_70_15_15:finemath_filter"},
-    "codeparrot": {"registry": "codeparrot", "filter": "student_code.data_pretraining.filters.embedding_filter_70_15_15:codeparrot_filter"}
+    "fineweb":    {"registry": "fineweb", "filter": "student_code.pretraining_experiments.filters.embedding_filter_70_15_15:fineweb_filter"},
+    "finemath":   {"registry": "finemath", "filter": "student_code.pretraining_experiments.filters.embedding_filter_70_15_15:finemath_filter"},
+    "codeparrot": {"registry": "codeparrot", "filter": "student_code.pretraining_experiments.filters.embedding_filter_70_15_15:codeparrot_filter"}
   },
   "sft": {
     "tinygsm":    {"registry": "tinygsm"},

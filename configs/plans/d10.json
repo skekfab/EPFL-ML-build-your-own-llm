@@ -1,5 +1,5 @@
 {
-  "note": "d6 small scale experiment. Run: python -m scripts.plan_budget --plan configs/plans/d10.json",
+  "note": "d10 model used for our experiments. Run: python -m scripts.plan_budget --plan configs/plans/d10.json",
   "models": {
     "d10": {
       "depth": 10,
@@ -26,6 +26,5 @@
       "code_tokens": 89000000,
       "note": "Aim at 0.3*10^18 FLOPs"
     }
-  ],
-  "data": []
+  ]
 }

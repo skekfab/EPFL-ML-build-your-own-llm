@@ -20,7 +20,7 @@ def calculate_sft_mixture(
     magicoder_token = total_token * magicoder_share / 100
     smoltalk_token = total_token * smoltalk_share / 100
 
-    # python -m student_code.data_pretraining.token_counter --path nanochat_output
+    # python -m student_code.pretraining_experiments.token_counter --path nanochat_output
     tinygsm_epochs    = tinygsm_token    / 164_697_682 * 2
     metamathqa_epochs = metamathqa_token /  52_850_588 * 2
     magicoder_epochs  = magicoder_token  /  25_784_148 * 2

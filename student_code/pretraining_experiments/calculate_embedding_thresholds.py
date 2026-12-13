@@ -7,7 +7,7 @@ resolution prevents an exact match, the threshold is rounded down to the bin_sta
 (i.e. the full bin is included), so the real dataset will have >= target tokens.
 
 Usage:
-    python student_code/data_pretraining/calculate_embedding_thresholds.py \
+    python student_code/pretraining_experiments/calculate_embedding_thresholds.py \
         --total-tokens 10_000_000_000 \
         --fineweb 60 --finemath 20 --codeparrot 20
 """

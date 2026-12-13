@@ -1,5 +1,5 @@
 """
-Contains our customly chosen filters
+Contains our custom chosen filters, for reasoning of the rules, please refer to the written report.
 Returning true means keeping the document, false means it is removed.
 """
 

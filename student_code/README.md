@@ -1,4 +1,4 @@
 # Student code
 
-This folder is intende for any student code, which will not necessarily make it into the final model. This notably includes
+This folder is intended for any student code, which will not necessarily make it into the final model. This notably includes
 exploratory data analysis and our experiment setups.
