@@ -80,6 +80,7 @@ $LAUNCH scripts.chat_sft $SEP \
     --batch-size 512 \
     --device-batch-size=32 \
     --val-every=0 \
+    --val-max-problems= 0 \
     --run=$WANDB_RUN
 
 # 4. Evaluate SFT

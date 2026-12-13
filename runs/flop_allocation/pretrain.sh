@@ -1,13 +1,4 @@
 #!/bin/bash
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=32G
-#SBATCH --gres=gpu:2
-#SBATCH --time=10:00:00
-#SBATCH --account=cs-433
-#SBATCH --output=/home/%u/results/flop_allocation/logs/pretrain_${PRETRAIN_SHARE}_%j.out
-export NPROC=2 # Use two GPUs (match with sbatch argument)
-
 #################
 # Configuration #
 #################
@@ -18,6 +9,7 @@ export NPROC=2 # Use two GPUs (match with sbatch argument)
 PRETRAIN_TAG="pretrain_${PRETRAIN_SHARE}"
 WANDB_RUN="${WANDB_RUN:-flop_allocation-$PRETRAIN_TAG}"
 TOTAL_FLOPS="3e18"
+export NPROC=2 # Use two GPUs
 
 DATA_CONFIG="configs/data/pretraining_experiments/human.json"
 PRETRAIN_MIXTURE="configs/mixtures/pretraining_experiments/60_20_20.json"
@@ -85,5 +77,5 @@ $LAUNCH scripts.base_train $SEP \
     --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
 
-# 4. Evaluate pretrain
+# Evaluate pretrain
 $LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output "$(_unique "$HOME_RESULTS/evaluation/${PRETRAIN_TAG}.json")"
