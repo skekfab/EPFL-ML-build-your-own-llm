@@ -1,0 +1,30 @@
+{
+  "note": "d12 model used for our experiments. Run: python -m scripts.plan_budget --plan configs/plans/d10.json",
+  "models": {
+    "d12": {
+      "depth": 12,
+      "max-seq-len": 1024
+    }
+  },
+  "train": [
+    {
+      "model": "d12",
+      "stage": "pretraining",
+      "tokens": 2326028425,
+      "note": "Aim at 60% of budget"
+    },
+    {
+      "model": "d12",
+      "stage": "sft",
+      "steps": 2662,
+      "note": "Aim at 0.4*0.9 = 36% of budget"
+    },
+    {
+      "model": "d12",
+      "stage": "rl",
+      "code_tokens": 80405861,
+      "math_tokens": 34459654,
+      "note": "Aim at 0.4*0.1 = 4% of budget"
+    }
+  ]
+}
