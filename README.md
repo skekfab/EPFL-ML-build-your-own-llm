@@ -235,3 +235,21 @@ custom coding. The order in the table reflects the order in which we executed th
 | SFT mixture             | [Scripts documentation](runs/sft_mixture/README.md)             | -                                                                    |
 | RL mixture              | [Scripts documentation](runs/rl_mixture/README.md)              | -                                                                    |
 | FLOP allocation         | [Scripts documentation](runs/flop_allocation/README.md)         | -                                                                    |
+
+Since the training of our final model is compute bound, our experiments help us find the best configurations. Nevertheless,
+they also require some computational effort. We initially tried using a smaller model like d4 and then d6 but unfortunately
+both were not big enough for our task and we were not able to derive meaningful results. For a more in detail analysis and
+examples, please refer to the written report. Below we summarize all compute needed for the experiments in multiples of our
+compute budget B=3e18 FLOPs, which comes out to a total of 17.85B. Of course, we have to acknowledge that this number is a
+lower bound estimate. We initially tried smaller models before switching to full scale d10 experiments, made mistakes
+requiring us to rerun some experiments, and sometimes we also conducted experiments which did not make it in the final
+report. We do not have exact numbers for this, but we estimate this to be a non-negligible amount of compute giving us a
+final estimate of **30B = 9e19 FLOPs** for our total compute requirements to the best of our knowledge.
+
+| Experiment         | Used compute                                                                                              | Explanation                                                                                                                                     |
+|--------------------|-----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| Pretraining        | 10 * 0.9B                                                                                                 | We have 10 different <filter>-<mixture> combinations and train each for 80% pretraining and 10% SFT.                                            |
+| SFT mixture        | 11 * 0.1B                                                                                                 | We test 11 different SFT data mixtures. Note that the 25:25:25:25 scores were already obtained during our pretraining experiments.              |
+| RL mixture         | 6 * 0.1B                                                                                                  | For RL, we have 6 different mixtures of code and math tokens, which were all trained for 10% of the budget each.                                |
+| FLOP allocation    | 0.6B + 4 * 0.4B <br/> 0.7B + 4 * 0.3B <br/> 0.0B + 3 * 0.2B <br/> 0.9B + 4 * 0.1B <br/> 0.95B + 4 * 0.05B | During FLOP allocation we first run the pretraining and starting from this checkpoint we then distribute the remaining FLOPs amongst SFT and RL |
+| Total (idealistic) | 9B + 1.1B + 0.6B + 7.15B = 17.85B                                                                         | This number is idealistic, as it does not include failed attempts or similar. Refer to the text above for a better estimate.                    |
