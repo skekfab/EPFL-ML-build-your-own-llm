@@ -10,19 +10,19 @@
 This repository contains the code of the EPFL CS-433 fall class for the project 2, where we chose to maximize LLM performance
 within limited compute. For the general structure of our approach, notably a detailed description of our methodology and the
 individual experiments, please refer to the written report. The documentation inside the repository focuses on the code and
-assumes a basic familiarity with the goal of each project.
+assumes a basic familiarity with the goal of each experiment.
 
 ## Project Structure
 
 The repository is based on the [provided template](https://github.com/epfml/CS433-project-build-your-own-llm) and our
-additions to its are structured according to our experiments. This means, e.g. that `runs` contains one folder for each
-experiment with all necessary scripts inside. In addition, we created the following folders:
+additions to it are structured according to our experiments. This means, e.g. that `runs` contains one folder for each
+experiment with all necessary scripts inside. Furthermore, we created the following folders:
 
-| Directory         | Usage                                                                                                                                                                                                                                                                                                                      |
-|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `student_code`    | Custom coding like exploratory data analysis or our filters for pretraining data selection                                                                                                                                                                                                                                 |
-| `student_data`    | Data storage to avoid re-computation each time. This folder was only used for the pretraining experiments and did not make it into the final project.                                                                                                                                                                      |
-| `student_results` | This directory contains the evaluation via `scripts.evaluate` for all of our numbers used in our written report. They are sorted by each experiment. Note that whenever possible, we avoid to recompute numbers and therefore sometimes numbers, which appear to be missing were already obtained in the experiment before |
+| Directory         | Usage                                                                                                                                                                                                                                                                                                                        |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `student_code`    | Custom coding like exploratory data analysis or our filters for pretraining data selection.                                                                                                                                                                                                                                  |
+| `student_data`    | Data storage to avoid re-computation each time. This folder was only used for the pretraining experiments and is not relevant for the final submission.                                                                                                                                                                      |
+| `student_results` | This directory contains the evaluations via `scripts.evaluate` for all of our numbers used in our written report. They are sorted by each experiment. Note that whenever possible, we avoid to recompute numbers and therefore sometimes numbers, which appear to be missing were already obtained in the experiment before. |
 
 Whilst familiarizing ourselves with the project, we noted down the structure of the nanochat output directory. Although, we
 do not expect this to be helpful for the TAs, it was definitely helpful for us.
@@ -119,7 +119,7 @@ cd EPFL-ML-build-your-own-llm
 # Submit background job
 sbatch runs/pretraining_experiments/plain_100_0_0.sh
 
-# Get an interactive shell
+# Get an interactive shell and subsequently run a script
 srun --ntasks=1 --cpus-per-task=32 --mem=32G --gres=gpu:1 --time=2:00:00 --account=cs-433 --pty bash
 bash runs/pretraining_experiments/plain_100_0_0.sh
 
@@ -147,7 +147,7 @@ rsync -avz --progress <username>@kuma.hpc.epfl.ch:/home/<username>/results stude
 To get a better understanding of the cluster, we highly recommend the official
 EPFL [onboarding fast track](https://wiki.rcp.epfl.ch/home/CaaS/Onboarding_Fast_Track) and
 the [data journey](https://wiki.rcp.epfl.ch/en/home/CaaS/storage-data-journey). To connect to the cluster, clone the project,
-and set up tracking via WandB, follow the description below.
+and set up tracking via WandB, following the description below.
 
 ```zsh
 # Use the EPFL people directory to find your username (often only the lastname)
@@ -169,7 +169,7 @@ wandb login
 **Adjacent usage**
 
 ```zsh
-export RCP_CAAS_GASPAR=huber
+export RCP_CAAS_GASPAR=<username>
 # Get uid and gid via `echo -e "-> uid: $(id -u)\n-> gid: $(id -g)\n-> groups $(id)"` on jumphost
 export RCP_CAAS_UID=<uid>
 export RCP_CAAS_GID=<gid>
@@ -209,9 +209,19 @@ runai delete job <job-id>
 
 ### (Re)building the submission
 
+> [!NOTE]
+> We had issues with runai terminating our jobs early during the data building stage. To circumvent this, we first submitted
+> a job without and GPUs to build the data and then re-submit once the data has been built.
+>
+> Please note further that the evaluation can slightly vary depending on the batch size as documented in `evaluate.py:57-59`.
+> This implies that evaluation also varies slightly with the number of GPUs used.
+
 ```zsh
-# Run on the cluster
+# Train the model on the cluster...
 NPROC=2 TAG=submission WANDB_RUN=submission NANOCHAT_BASE_DIR=/scratch/<username>/runs/submission bash runs/experiment.sh
+
+# ... and then download the generated submission folder to your local machine (run command locally)
+rsync --avz --progress <user>@jumphost.rcp.epfl.ch:/home/<user>/EPFL-ML-build-your-own-llm/submission .
 ```
 
 ### Chatting with a trained model
@@ -219,7 +229,7 @@ NPROC=2 TAG=submission WANDB_RUN=submission NANOCHAT_BASE_DIR=/scratch/<username
 ```zsh
 export NANOCHAT_BASE_DIR=<Path-to-your-project>/nanochat_output
 # Download model checkpoint
-rsync -avz --progress <username>@kuma.hpc.epfl.ch:/scratch/<username>/runs/<path_to_your_checkpoint> nanochat_output/chatsft_checkpoints
+rsync -avz --progress <username>@jumphost.rcp.epfl.ch:/scratch/<username>/runs/<path_to_your_checkpoint> nanochat_output/chatsft_checkpoints
 python -m scripts.chat_cli --model d10
 ```
 
@@ -229,7 +239,7 @@ We conducted several experiments throughout our paper. For their individual purp
 From the code perspective, each experiment is composed of the scripts used to run it on the cluster as well as potential
 custom coding. The order in the table reflects the order in which we executed the experiments.
 
-| Experiment              | Cluster scripts                                                 | Code                                                                 |
+| Experiment              | Cluster scripts                                                 | Additional code                                                      |
 |-------------------------|-----------------------------------------------------------------|----------------------------------------------------------------------|
 | Pretraining experiments | [Scripts documentation](runs/pretraining_experiments/README.md) | [Code documentation](student_code/pretraining_experiments/README.md) |
 | SFT mixture             | [Scripts documentation](runs/sft_mixture/README.md)             | -                                                                    |
@@ -237,19 +247,19 @@ custom coding. The order in the table reflects the order in which we executed th
 | FLOP allocation         | [Scripts documentation](runs/flop_allocation/README.md)         | -                                                                    |
 
 Since the training of our final model is compute bound, our experiments help us find the best configurations. Nevertheless,
-they also require some computational effort. We initially tried using a smaller model like d4 and then d6 but unfortunately
-both were not big enough for our task and we were not able to derive meaningful results. For a more in detail analysis and
-examples, please refer to the written report. Below we summarize all compute needed for the experiments in multiples of our
-compute budget B=3e18 FLOPs, which comes out to a total of 17.85B. Of course, we have to acknowledge that this number is a
-lower bound estimate. We initially tried smaller models before switching to full scale d10 experiments, made mistakes
-requiring us to rerun some experiments, and sometimes we also conducted experiments which did not make it in the final
-report. We do not have exact numbers for this, but we estimate this to be a non-negligible amount of compute giving us a
-final estimate of **30B = 9e19 FLOPs** for our total compute requirements to the best of our knowledge.
+they also require some computational effort. We initially tried using a smaller model, namely d4 and then d6 but
+unfortunately both were not big enough for our task and we were not able to derive meaningful results. For a more in detail
+analysis and examples of generated model responses, please refer to the written report. Below we summarize all compute needed
+for the experiments in multiples of our compute budget B=3e18 FLOPs, which comes out to a total of 17.85B. Of course, we have
+to acknowledge that this number is a lower bound estimate. We initially tried smaller models before switching to full scale
+d10 experiments, made mistakes requiring us to rerun some experiments, and sometimes we also conducted experiments which did
+not make it in the final report. We do not have exact numbers for this, but we estimate this to be a non-negligible amount of
+compute giving us a final estimate of **30B = 9e19 FLOPs** for our total compute requirements to the best of our knowledge.
 
-| Experiment         | Used compute                                                                                              | Explanation                                                                                                                                     |
-|--------------------|-----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| Pretraining        | 10 * 0.9B                                                                                                 | We have 10 different <filter>-<mixture> combinations and train each for 80% pretraining and 10% SFT.                                            |
-| SFT mixture        | 11 * 0.1B                                                                                                 | We test 11 different SFT data mixtures. Note that the 25:25:25:25 scores were already obtained during our pretraining experiments.              |
-| RL mixture         | 6 * 0.1B                                                                                                  | For RL, we have 6 different mixtures of code and math tokens, which were all trained for 10% of the budget each.                                |
-| FLOP allocation    | 0.6B + 4 * 0.4B <br/> 0.7B + 4 * 0.3B <br/> 0.0B + 3 * 0.2B <br/> 0.9B + 4 * 0.1B <br/> 0.95B + 4 * 0.05B | During FLOP allocation we first run the pretraining and starting from this checkpoint we then distribute the remaining FLOPs amongst SFT and RL |
-| Total (idealistic) | 9B + 1.1B + 0.6B + 7.15B = 17.85B                                                                         | This number is idealistic, as it does not include failed attempts or similar. Refer to the text above for a better estimate.                    |
+| Experiment         | Used compute                                                                                              | Explanation                                                                                                                                                                                                  |
+|--------------------|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Pretraining        | 10 * 0.9B                                                                                                 | We have 10 different <filter>-<mixture> combinations and train each for 80% pretraining and 10% SFT.                                                                                                         |
+| SFT mixture        | 11 * 0.1B                                                                                                 | We test 11 different SFT data mixtures. Note that the 25:25:25:25 scores were already obtained during our pretraining experiments.                                                                           |
+| RL mixture         | 6 * 0.1B                                                                                                  | For RL, we have 6 different mixtures of code and math tokens, which were all trained for 10% of the budget each.                                                                                             |
+| FLOP allocation    | 0.6B + 4 * 0.4B <br/> 0.7B + 4 * 0.3B <br/> 0.0B + 3 * 0.2B <br/> 0.9B + 4 * 0.1B <br/> 0.95B + 4 * 0.05B | During FLOP allocation we first run the pretraining and starting from this checkpoint we then distribute the remaining FLOPs amongst SFT and RL. Additionally we reuse checkpoints from previous runs twice. |
+| Total (idealistic) | 9B + 1.1B + 0.6B + 7.15B = 17.85B                                                                         | This number is idealistic, as it does not include failed attempts or similar. Refer to the text above for a better estimate.                                                                                 |

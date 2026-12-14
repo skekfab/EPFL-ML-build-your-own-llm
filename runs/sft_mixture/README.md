@@ -7,8 +7,8 @@
 ## Experiment
 
 We want to find a good configuration for the SFT mixture. In our experiment we exclude gsm8k and mbpp since they also belong
-to RL and are very small. Tinygsm belongs also to RL but since the dataset is big and RL only uses few tokens, we decided to
-also use it for SFT.
+to RL and are very small. Tinygsm belongs also to RL but since the dataset is big and RL only uses few tokens in comparison,
+we decided to also include it in SFT.
 
 In our experiment we first excluded each dataset once to measure its impact on model performance. We then identify the
 "worst" dataset by looking for the minimal decrease in model performance compared to the baseline when leaving it out.
@@ -34,8 +34,6 @@ dataset in the set of overweight ones. This provides the following combinations:
 | 29      | 29         | 13        | 29       | Overweight three, but not magicoder                                                         |
 
 ## Running the script
-
-For instructions on how to connect to the cluster, please refer to the [main README](../../README.md#cluster-usage).
 
 ```zsh
 # Use the EPFL people directory to find your username (often only the lastname)

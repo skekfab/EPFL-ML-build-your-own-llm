@@ -1,4 +1,4 @@
-# How to use?
+# Pretraining experiments
 
 The directory contains some scripts used for the analysis of which pretraining data to select. Since some of them require the
 output from others, it is recommended to stick to the suggested order below.

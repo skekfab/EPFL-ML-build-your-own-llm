@@ -43,11 +43,12 @@ flowchart TD
 
 ## Running the experiment
 
-```zsh
-# Use the EPFL people directory to find your username (often only the lastname)
-ssh <username>@kuma.hpc.epfl.ch
+The commands below are for the RCP cluster. Refer to the [main README](../../README.md#cluster-usage) on how to submit a job.
 
+```zsh
 # [Optional] If not yet done, set up tracking via WandB
+ssh <username>@jumphost.hpc.epfl.ch
+cd EPFL-ML-build-your-own-llm
 source .venv/bin/activate
 wandb login
 
@@ -59,15 +60,15 @@ PRETRAIN_SHARE=90 bash runs/flop_allocation/pretrain.sh
 PRETRAIN_SHARE=95 bash runs/flop_allocation/pretrain.sh
 
 # SFT
-PRETRAIN_SHARE=60 SFT_SHARE=80 bash --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=90 bash --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=95 bash --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
-PRETRAIN_SHARE=60 SFT_SHARE=100 bash --dependency=afterok:<pretrain-job-id> runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=80 bash runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=90 bash runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=95 bash runs/flop_allocation/sft.sh
+PRETRAIN_SHARE=60 SFT_SHARE=100 bash runs/flop_allocation/sft.sh
 # ... and so on for the other pretraining shares
 
 # RL
-PRETRAIN_SHARE=60 SFT_SHARE=80 RL_SHARE=80 MATH_SHARE=30 bash --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
-PRETRAIN_SHARE=60 SFT_SHARE=90 RL_SHARE=60 MATH_SHARE=30 bash --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
-PRETRAIN_SHARE=60 SFT_SHARE=95 RL_SHARE=40 MATH_SHARE=30 bash --dependency=afterok:<sft-job-id> runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=80 RL_SHARE=80 MATH_SHARE=30 bash runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=90 RL_SHARE=60 MATH_SHARE=30 bash runs/flop_allocation/rl.sh
+PRETRAIN_SHARE=60 SFT_SHARE=95 RL_SHARE=40 MATH_SHARE=30 bash runs/flop_allocation/rl.sh
 # ... and so on for the other pretraining shares
 ```

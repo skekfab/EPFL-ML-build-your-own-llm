@@ -6,7 +6,7 @@
 
 ## Experiment
 
-The goal of the pretraining experiments is to find a good data mixture and filters for our use case. We therefore test three
+The goal of the pretraining experiments is to find a good data filter and mixture for our use case. We therefore test three
 different filtering methods and three different mixtures. Additionally, we compare our results to the baseline provided,
 which only uses fineweb. The data filtering is defined
 via [configs/data/pretraining_experiments/](../../configs/data/pretraining_experiments) and the mixtures can be found
@@ -14,7 +14,7 @@ in [configs/mixtures/pretraining_experiments](../../configs/mixtures/pretraining
 
 | Data filter | Explanation                                                                                                                                                                                                                                                                                                                         |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Plain       | Uses all available data for pretraining with no filtering                                                                                                                                                                                                                                                                           |
+| Plain       | Uses all available data for pretraining with no filtering.                                                                                                                                                                                                                                                                          |
 | Human       | Adds rule-based filtering with the rules being chosen by us. For reasoning on rule selection, please consult the appendix of our report.                                                                                                                                                                                            |
 | Embedding   | Uses `minishlab/blink-8M` to embedd each training example and compare its similarity to our chosen gold examples. For the similarity we take the average of the best three scores. In the built pretraining data we only keep the most similar examples from each dataset to reach the required size for not repeating any example. |
 
@@ -26,8 +26,8 @@ in [configs/mixtures/pretraining_experiments](../../configs/mixtures/pretraining
 
 Since the training for all cases is very similar, we decided to build a generic template and keep the scripts for each
 individual setting minimalistic. The blueprint lives in `template_d10.sh` whereas the other files use it. From our initial
-idea of using d6 as a small scale experiment, we still decided to keep `template_d6.sh`. When going through the templates it
-is helpful to keep the directory structure on the cluster in mind, which is explained in
+idea of using d4 and later d6 as a small scale experiment, we still decided to keep `template_d6.sh`. When going through the
+templates it is helpful to keep the directory structure on the cluster in mind, which is explained in
 the [main README](../../README.md#cluster-usage).
 
 Starting from the template we created an individual script for each of our `<filter>_<mixture>` combinations. Those

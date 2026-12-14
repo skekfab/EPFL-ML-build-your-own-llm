@@ -1,4 +1,4 @@
-# RL mixture experiments
+# RL mixture experiment
 
 > [!NOTE]
 > These scripts were built for the Kuma cluster, which is why there are many individual scripts with sbatch instructions.
