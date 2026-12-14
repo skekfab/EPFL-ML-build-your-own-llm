@@ -13,7 +13,7 @@
     "subsets": {
       "code/mbpp_easy": {
         "n": 91,
-        "accuracy": 0.10989010989010989
+        "accuracy": 0.0989010989010989
       },
       "code/python_math": {
         "n": 200,
@@ -21,26 +21,26 @@
       },
       "math/arithmetic": {
         "n": 200,
-        "accuracy": 0.255
+        "accuracy": 0.23
       },
       "math/gsm8k_easy": {
         "n": 147,
-        "accuracy": 0.32653061224489793
+        "accuracy": 0.2925170068027211
       }
     },
     "families": {
-      "code": 0.42994505494505497,
-      "math": 0.290765306122449
+      "code": 0.42445054945054944,
+      "math": 0.26125850340136053
     },
-    "final_score": 0.360355180533752,
+    "final_score": 0.342854526425955,
     "num_problems": 638,
     "inference_tokens_per_problem": {
-      "mean": 161.96865203761755,
-      "max": 588,
+      "mean": 170.0909090909091,
+      "max": 648,
       "allowance": 16384,
       "over_allowance": 0
     },
-    "inference_flops_per_problem": 23155989992.42633
+    "inference_flops_per_problem": 24327753913.454544
   },
   "budget": {
     "budget_flops": 3e+18,
