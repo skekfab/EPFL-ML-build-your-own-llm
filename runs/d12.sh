@@ -69,7 +69,7 @@ else
       --num-iterations=2662 \
       --batch-size 512 \
       --device-batch-size=32 \
-      --val-every=0 \
+      --val-every=500 \
       --val-max-problems=0 \
       --run=$WANDB_RUN
 
