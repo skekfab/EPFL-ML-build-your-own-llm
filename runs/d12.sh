@@ -45,7 +45,7 @@ python -m scripts.prepare_data --config "configs/data/submission_data.json"
 
 # 3. Run pretraining (60% FLOPs)
 $LAUNCH scripts.base_train $SEP \
-    --depth=10 --max-seq-len=1024 --window-pattern=L \
+    --depth=12 --max-seq-len=1024 --window-pattern=L \
     --mixture="configs/mixtures/submission_mixture.json" \
     --num-iterations=4436 \
     --device-batch-size=32 \
