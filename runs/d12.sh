@@ -33,8 +33,12 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 ################
 # 1. Build the tokenizer
 # We build the tokenizer before building our data, as we filter the data and the tokenizer must be built on unfiltered data
-python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
-python -m scripts.tok_train
+if [ -d "$NANOCHAT_BASE_DIR/tokenizer" ]; then
+  echo "Reusing existing tokenizer"
+else
+  python -m scripts.prepare_data --config configs/data/baseline.json --only fineweb
+  python -m scripts.tok_train
+fi
 
 # 2. Prepare data (human 60:20:20)
 python -m scripts.prepare_data --config "configs/data/submission_data.json"
