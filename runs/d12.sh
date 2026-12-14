@@ -70,6 +70,7 @@ $LAUNCH scripts.chat_sft $SEP \
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
 
 # 7. Run RL
+python -m scripts.prepare_data --rl
 $LAUNCH scripts.chat_rl $SEP \
     --model-tag=$SFT_TAG --output-tag=$RL_TAG \
     --math-tokens=34459654 \
