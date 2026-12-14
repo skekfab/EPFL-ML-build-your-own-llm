@@ -43,6 +43,10 @@ do not expect this to be helpful for the TAs, it was definitely helpful for us.
 To get hands-on experience and enable development, it is best to set up the project locally via the workflow below.
 
 ```zsh
+# Clone repo and set up git LFS if not yet configured (https://git-lfs.com/)
+git clone https://github.com/skekfab/EPFL-ML-build-your-own-llm.git
+cd EPFL-ML-build-your-own-llm
+
 # [Optional] If you use pyenv, locally select 3.13
 pyenv local 3.13
 
@@ -207,7 +211,7 @@ runai delete job <job-id>
 
 ```zsh
 # Run on the cluster
-NPROC=2 TAG=sumbission WANDB_RUN=submission NANOCHAT_BASE_DIR=/scratch/$USER/runs/submission bash runs/experiment.sh
+NPROC=2 TAG=submission WANDB_RUN=submission NANOCHAT_BASE_DIR=/scratch/<username>/runs/submission bash runs/experiment.sh
 ```
 
 ### Chatting with a trained model
