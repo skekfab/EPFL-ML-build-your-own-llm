@@ -43,31 +43,39 @@ fi
 # 2. Prepare data (human 60:20:20)
 python -m scripts.prepare_data --config "configs/data/submission_data.json"
 
-# 3. Run pretraining (60% FLOPs)
-$LAUNCH scripts.base_train $SEP \
-    --depth=12 --max-seq-len=1024 --window-pattern=L \
-    --mixture="configs/mixtures/submission_mixture.json" \
-    --num-iterations=4436 \
-    --device-batch-size=32 \
-    --batch-size 512 \
-    --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
+if [ -d "$NANOCHAT_BASE_DIR/base_checkpoints/$PRETRAIN_TAG" ]; then
+  echo "Reusing pretraining checkpoint, not starting from scratch"
+else
+  # 3. Run pretraining (60% FLOPs)
+  $LAUNCH scripts.base_train $SEP \
+      --depth=12 --max-seq-len=1024 --window-pattern=L \
+      --mixture="configs/mixtures/submission_mixture.json" \
+      --num-iterations=4436 \
+      --device-batch-size=32 \
+      --batch-size 512 \
+      --model-tag=$PRETRAIN_TAG --run=$WANDB_RUN
 
-# 4. Evaluate pretraining
-$LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output results/${PRETRAIN_TAG}.json
+  # 4. Evaluate pretraining
+  $LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output results/${PRETRAIN_TAG}.json
+fi
 
-# 5. Run SFT (25:25:25:25 mixture of tokens, 0.4*0.9 = 36% FLOPs)
-$LAUNCH scripts.chat_sft $SEP \
-    --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="tinygsm:2.8997578,metamathqa:9.0364819,magicoder:18.5223643,smoltalk:1.4543687" \
-    --num-iterations=2662 \
-    --batch-size 512 \
-    --device-batch-size=32 \
-    --val-every=0 \
-    --val-max-problems=0 \
-    --run=$WANDB_RUN
+if [ -d "$NANOCHAT_BASE_DIR/chatsft_checkpoints/$SFT_TAG" ]; then
+  echo "Reusing SFT checkpoint, not starting from scratch"
+else
+  # 5. Run SFT (25:25:25:25 mixture of tokens, 0.4*0.9 = 36% FLOPs)
+  $LAUNCH scripts.chat_sft $SEP \
+      --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
+      --mixture="tinygsm:2.8997578,metamathqa:9.0364819,magicoder:18.5223643,smoltalk:1.4543687" \
+      --num-iterations=2662 \
+      --batch-size 512 \
+      --device-batch-size=32 \
+      --val-every=0 \
+      --val-max-problems=0 \
+      --run=$WANDB_RUN
 
-# 6. Evaluate SFT
-$LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
+  # 6. Evaluate SFT
+  $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
+fi
 
 # 7. Run RL
 python -m scripts.prepare_data --rl
