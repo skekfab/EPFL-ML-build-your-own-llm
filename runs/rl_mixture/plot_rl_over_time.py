@@ -18,7 +18,7 @@ plt.style.use(["ieee"])
 plt.rcParams["text.usetex"] = True
 
 _LABELS = {
-    "final_score": "Total (avg)",
+    "final_score": "Total",
     "code":        "Code",
     "math":        "Math",
 }
@@ -58,7 +58,7 @@ def plot(
     ax.grid(grid)
     ax.legend()
 
-    fig.tight_layout()
+    fig.tight_layout(pad=0.05)
 
     if output is None:
         plt.show()
