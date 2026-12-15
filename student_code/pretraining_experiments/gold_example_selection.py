@@ -6,8 +6,8 @@ Select a dataset, choose an output format and path, then accept or reject
 each sample. When you quit, all accepted examples are written to the file.
 
 Usage:
-    python student_code/1-data-pretraining/similarity/gold_example_selection.py
-    python student_code/1-data-pretraining/similarity/gold_example_selection.py --source fineweb
+    python student_code/pretraining_experiments/gold_example_selection.py
+    python student_code/pretraining_experiments/gold_example_selection.py --source fineweb
 """
 
 import argparse

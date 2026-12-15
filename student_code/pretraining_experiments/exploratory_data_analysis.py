@@ -4,7 +4,8 @@ Exploratory data analysis for pretraining, SFT, and RL datasets.
 Streams random samples across the whole dataset without loading it all into RAM.
 
 Usage:
-    python student_code/1-data-pretraining/exploratory_data_analysis.py
+    python student_code/pretraining_experiments/exploratory_data_analysis.py
+    python student_code/pretraining_experiments/exploratory_data_analysis.py --path nanochat_output
 """
 
 import argparse

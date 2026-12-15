@@ -4,9 +4,9 @@ Usage:
     python plot_embedding_distribution.py [--sim-dir PATH] [--lower-bound FLOAT] [--upper-bound FLOAT] [--output PATH]
 
 The script reads *_embeddings_histogram.csv files from --sim-dir, each with
-columns bin_start, bin_end, count. It produces one line per dataset showing
-the cumulative percentage of documents with similarity >= x (x on the x-axis,
-descending from upper_bound to lower_bound).
+columns bin_start, bin_end, doc_count, token_count. It produces one line per
+dataset showing the cumulative percentage of tokens with similarity >= x (x on
+the x-axis, descending from upper_bound to lower_bound).
 """
 
 import argparse

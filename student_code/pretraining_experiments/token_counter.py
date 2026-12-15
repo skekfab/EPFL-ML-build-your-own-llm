@@ -254,7 +254,7 @@ def count_tokens(pretrain_sources: list[str], sft_sources: list[str], rl_sources
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Count tokens in pretraining and SFT datasets.")
+    parser = argparse.ArgumentParser(description="Count tokens in pretraining, SFT, and RL datasets.")
     parser.add_argument("--workers", type=int, default=min(cpu_count(), 8),
                         help="worker processes (default: min(cpu_count, 8))")
     parser.add_argument("--path", type=str, default=None,

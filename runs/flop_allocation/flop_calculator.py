@@ -22,12 +22,15 @@ def get_pretraining_iterations(pretrain_flops: int) -> int:
 
 def get_sft_iterations(sft_flops: int) -> int:
     """
-    Same calculation as for pretraining
+    For SFT, we control the FLOPs via `num-iterations`, just like for pretraining.
     """
     return get_pretraining_iterations(sft_flops)
 
 
 def get_rl_math_code_tokens(rl_flops: int, math_share: int) -> Tuple[int, int]:
+    """
+    For RL, we can only control the FLOPs via the number of math and code tokens.
+    """
     # Local import to avoid overhead when not using RL calculations
     from scripts.plan_budget import build_model, MODEL_DEFAULTS
     model = build_model({**MODEL_DEFAULTS, "depth": 10})

@@ -2,9 +2,8 @@
 Embed all pretraining data with minishlab/blink-8M and save to parquet.
 
 Usage:
-    python student_code/1-data-pretraining/embed_training_data.py
-    python student_code/1-data-pretraining/embed_training_data.py --source finemath
-    python student_code/1-data-pretraining/embed_training_data.py --batch-size 512
+    python student_code/pretraining_experiments/embed_training_data.py
+    python student_code/pretraining_experiments/embed_training_data.py --source fineweb --output path/to/out.parquet
 
 Requires:
     uv add model2vec tqdm

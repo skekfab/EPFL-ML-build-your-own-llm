@@ -4,7 +4,7 @@ and gold examples, then save a histogram with document and token counts per bin.
 
 For each document in the dataset, the script computes the average cosine
 similarity to the top-5 most similar gold example embeddings. The resulting
-distribution is saved as a CSV with columns: bin_start, bin_end, count, token_count.
+distribution is saved as a CSV with columns: bin_start, bin_end, doc_count, token_count.
 
 Usage:
     python student_code/pretraining_experiments/calculate_embedding_distribution.py \
