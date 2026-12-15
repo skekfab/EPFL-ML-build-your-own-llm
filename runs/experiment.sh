@@ -55,9 +55,11 @@ $LAUNCH scripts.base_train $SEP \
 $LAUNCH scripts.evaluate $SEP --model base:$PRETRAIN_TAG --output results/${PRETRAIN_TAG}.json
 
 # 5. Run SFT (25:25:25:25 mixture of tokens, 0.4*0.9 = 36% FLOPs)
+# python -m runs.sft_mixture.mixture_calculator --total-tokens 2e9 --tinygsm-share 25 --metamathqa-share 25 --magicoder-share 25 --smoltalk-share 25
+# Note that the mixture calculator multiplies each factor with 2 and real limiting is done via the number of iterations
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$PRETRAIN_TAG --output-tag=$SFT_TAG \
-    --mixture="tinygsm:2.8997578,metamathqa:9.0364819,magicoder:18.5223643,smoltalk:1.4543687" \
+    --mixture="tinygsm:6.0717309,metamathqa:18.9212654,magicoder:38.7835192,smoltalk:3.0452667" \
     --num-iterations=4125 \
     --batch-size 512 \
     --device-batch-size=32 \
@@ -69,4 +71,4 @@ $LAUNCH scripts.chat_sft $SEP \
 $LAUNCH scripts.evaluate $SEP --model sft:$SFT_TAG --output results/${SFT_TAG}.json
 
 # 7. Package as submission (remember to fill in submission/data_card.json afterwards)
-python -m scripts.make_submission --model sft:$SFT_TAG --runner runs/experiment.sh --out submission
+python -m scripts.make_submission --model sft:$SFT_TAG --runner runs/experiment.sh --out $TAG
