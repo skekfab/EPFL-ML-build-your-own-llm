@@ -36,6 +36,9 @@ do not expect this to be helpful for the TAs, it was definitely helpful for us.
 | `chatsft_checkpoints` | SFT checkpoints                               |
 | `chatrl_checkpoints`  | RL checkpoints                                |
 
+In our project we use various different external libraries. To attribute them and keep the list up to date, they are all
+declared in our [pyproject.toml](pyproject.toml), which can be directly read by uv, our package manager.
+
 ## Usage
 
 ### Local Setup
