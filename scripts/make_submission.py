@@ -30,9 +30,13 @@ from nanochat.datapipe import read_manifest
 from scripts.evaluate import train_flops_of
 
 DATA_CARD_TEMPLATE = {
-    "team": "<team name>",
+    "team": "Group 15",
     "sources": "<filled in automatically from the manifests: add a 'how_used' note to each>",
-    "notes": "<anything the graders should know about your data: selection, filtering, dedup, repetition, mixtures, ...>",
+    "notes": (
+        "In our final model we used human filtering with 60:20:20 mixture for pretraining, a 25:25:25:25 mixture based on "
+        "the token counts for SFT, and no RL. For more details and explanation of the terms, please refer to the written "
+        "report."
+    ),
 }
 
 
@@ -65,7 +69,8 @@ def check_runner(path):
     assert os.path.isfile(path), f"Experiment runner not found: {path} (start from a copy of runs/baseline.sh)"
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
-    assert text.startswith("#!") and "bash" in text.splitlines()[0], f"{path}: the experiment runner must be a bash script (#!/bin/bash)"
+    assert text.startswith("#!") and "bash" in text.splitlines()[
+        0], f"{path}: the experiment runner must be a bash script (#!/bin/bash)"
     for step in ["scripts.prepare_data", "scripts.base_train", "scripts.make_submission"]:
         if step not in text:
             print(f"WARNING runner: {path} does not call {step}. It must rebuild the model from scratch: data, tokenizer, "
@@ -74,7 +79,8 @@ def check_runner(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Package a submission")
-    parser.add_argument("--model", type=str, required=True, help="model spec: sft:d12[:step], rl:d12, or a checkpoint directory")
+    parser.add_argument("--model", type=str, required=True,
+                        help="model spec: sft:d12[:step], rl:d12, or a checkpoint directory")
     parser.add_argument("--runner", type=str, required=True, help="your experiment runner (bash), e.g. runs/experiment.sh")
     parser.add_argument("--data-card", type=str, default=None, help="your data card json (a template is written if omitted)")
     parser.add_argument("--out", type=str, default="submission")
@@ -89,7 +95,7 @@ def main():
     os.makedirs(target, exist_ok=True)
     model_files = [f"model_{step:06d}.pt", f"meta_{step:06d}.json"]
     for old in glob.glob(os.path.join(target, "model_*.pt")) + glob.glob(os.path.join(target, "meta_*.json")):
-        if os.path.basename(old) not in model_files: # packaged before into the same --out: one model per submission
+        if os.path.basename(old) not in model_files:  # packaged before into the same --out: one model per submission
             print(f"Removing {old} (packaged before)")
             os.remove(old)
     for fname in model_files:
@@ -103,9 +109,11 @@ def main():
         meta = json.load(f)
     metas = [meta]
     ledger = ledger_from_meta(meta)
-    print(f"[policy] {checkpoint_dir} step {step}: {len(ledger['stages'])} ledger stages, {ledger['train_flops']:.3e} training FLOPs")
+    print(
+        f"[policy] {checkpoint_dir} step {step}: {len(ledger['stages'])} ledger stages, {ledger['train_flops']:.3e} training FLOPs")
     for stage in ledger["stages"]:
-        print(f"    - {stage['stage']:>10s}: {stage['flops']:.3e} FLOPs ({stage.get('model_tag', '')}, step {stage.get('step', '?')})")
+        print(
+            f"    - {stage['stage']:>10s}: {stage['flops']:.3e} FLOPs ({stage.get('model_tag', '')}, step {stage.get('step', '?')})")
     if not ledger["stages"]:
         print("    WARNING: empty compute ledger! Checkpoints must be produced by the provided training scripts.")
 
@@ -117,7 +125,8 @@ def main():
         if m is None:
             problems.append(f"{kind} source '{name}': manifest not found (rebuild it with scripts/prepare_data.py)")
         elif m["fingerprint"] != fp:
-            problems.append(f"{kind} source '{name}': rebuilt since training (fingerprint {m['fingerprint'][:12]} != {fp[:12]})")
+            problems.append(
+                f"{kind} source '{name}': rebuilt since training (fingerprint {m['fingerprint'][:12]} != {fp[:12]})")
         if m is not None:
             manifests.append(m)
     with open(os.path.join(args.out, "data_manifest.json"), "w", encoding="utf-8") as f:
@@ -135,11 +144,12 @@ def main():
     else:
         card = dict(DATA_CARD_TEMPLATE)
         print(f"Wrote a data card TEMPLATE to {data_card_path}: fill in the notes!")
-    old_sources = {s["name"]: s for s in card.get("sources", []) if isinstance(s, dict)} if isinstance(card.get("sources"), list) else {}
+    old_sources = {s["name"]: s for s in card.get("sources", []) if isinstance(s, dict)} if isinstance(card.get("sources"),
+                                                                                                       list) else {}
     card["sources"] = [{"name": m["name"], "kind": m["kind"], "spec": m["spec"], "train_docs": m["counts"]["train"],
                         "contaminated_removed": m["counts"]["contaminated"], "data_flops": m["data_flops"],
                         "how_used": old_sources.get(m["name"], {}).get("how_used", "<fill in>")} for m in manifests]
-    card["data_flops"] = data_flops # C_data = sum of the declared data_flops of the sources
+    card["data_flops"] = data_flops  # C_data = sum of the declared data_flops of the sources
     with open(data_card_path, "w", encoding="utf-8") as f:
         json.dump(card, f, indent=2)
     print(f"Data: {len(manifests)} sources in the lineage, C_data = {data_flops:.3e} FLOPs (see data_manifest.json)")
