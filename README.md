@@ -211,10 +211,7 @@ runai delete job <job-id>
 
 > [!NOTE]
 > We had issues with runai terminating our jobs early during the data building stage. To circumvent this, we first submitted
-> a job without and GPUs to build the data and then re-submit once the data has been built.
->
-> Please note further that the evaluation can slightly vary depending on the batch size as documented in `evaluate.py:57-59`.
-> This implies that evaluation also varies slightly with the number of GPUs used.
+> a job without GPUs to build the data and then re-submit with GPUs once the data has been built.
 
 ```zsh
 # Train the model on the cluster...
@@ -254,7 +251,7 @@ for the experiments in multiples of our compute budget B=3e18 FLOPs, which comes
 to acknowledge that this number is a lower bound estimate. We initially tried smaller models before switching to full scale
 d10 experiments, made mistakes requiring us to rerun some experiments, and sometimes we also conducted experiments which did
 not make it in the final report. We do not have exact numbers for this, but we estimate this to be a non-negligible amount of
-compute giving us a final estimate of **30B = 9e19 FLOPs** for our total compute requirements to the best of our knowledge.
+compute giving us a final estimate of **40B = 12e19 FLOPs** for our total compute requirements to the best of our knowledge.
 
 | Experiment         | Used compute                                                                                              | Explanation                                                                                                                                                                                                  |
 |--------------------|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
