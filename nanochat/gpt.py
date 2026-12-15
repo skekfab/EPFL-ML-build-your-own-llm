@@ -365,9 +365,10 @@ class GPT(nn.Module):
         q = self.config.n_embd // self.config.n_head
         attn_flops = 0
         for window, _ in self.window_sizes:
-            w = min(window, num_tokens)
-            attended_tokens = w * (w + 1) // 2 + (num_tokens - w) * w # ramp up to w, then flat
-            attn_flops += 4 * h * q * attended_tokens
+            # Note: changed by the students, as we were instructed by
+            # `python -m scripts.check_flops --depth 10 --max-seq-len 1024`
+            w = num_tokens if window < 0 else min(window, num_tokens)
+            attn_flops += 4 * h * q * num_tokens * w
         prefill_flops = 2 * self.num_matmul_params() * num_tokens + attn_flops
         return prefill_flops
 
