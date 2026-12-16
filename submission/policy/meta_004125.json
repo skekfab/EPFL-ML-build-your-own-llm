@@ -1,0 +1,92 @@
+{
+  "step": 4125,
+  "val_bpb": 0.36700608130261064,
+  "model_config": {
+    "sequence_len": 1024,
+    "vocab_size": 32768,
+    "n_layer": 10,
+    "n_head": 5,
+    "n_kv_head": 5,
+    "n_embd": 640,
+    "window_pattern": "L"
+  },
+  "user_config": {
+    "run": "submission_4",
+    "device_type": "",
+    "source": "base",
+    "model_tag": "submission_4",
+    "model_step": null,
+    "output_tag": "submission_4_sft",
+    "load_optimizer": 1,
+    "num_iterations": 4125,
+    "max_seq_len": null,
+    "device_batch_size": 32,
+    "batch_size": 512,
+    "embedding_lr": null,
+    "unembedding_lr": null,
+    "matrix_lr": null,
+    "init_lr_frac": 0.8,
+    "warmup_ratio": 0.0,
+    "warmdown_ratio": 0.5,
+    "final_lr_frac": 0.0,
+    "eval_every": 200,
+    "eval_tokens": 5242880,
+    "val_every": 0,
+    "val_max_problems": 0,
+    "val_suite": "data/val",
+    "save_every": -1,
+    "mixture": "tinygsm:3.6430385,metamathqa:11.3527592,magicoder:23.2701115,smoltalk:1.8271600"
+  },
+  "max_seq_len": 1024,
+  "device_batch_size": 32,
+  "batch_size": 512,
+  "total_batch_size": 524288,
+  "compute_ledger": {
+    "stages": [
+      {
+        "uid": "d0a4deca10de41cda87680a1ba3dc68c",
+        "stage": "base_train",
+        "flops": 1.79976597863714e+18,
+        "finished_at": "2026-12-15T21:40:44+00:00",
+        "run": "submission_4",
+        "model_tag": "submission_4",
+        "step": 6874,
+        "tokens": 3603955712,
+        "mixture": {
+          "fineweb": 0.6,
+          "finemath": 0.2,
+          "codeparrot": 0.2
+        },
+        "init_from": null,
+        "data": {
+          "pretrain": {
+            "fineweb": "8a1a5719287b38f1a7afde5719b2aa09469a8e7a8920dd33fc22558a98f39f86",
+            "finemath": "3859c02f47a7ec6085383c1964b62d8d9a1d47f7c491019cb8a40d2d3c840d76",
+            "codeparrot": "82906e4daee2d145190c14edba2845fc226af54d2418174272caf542be4c7055"
+          }
+        }
+      },
+      {
+        "uid": "1d603957aaa0457b958f62b07ef966c8",
+        "stage": "sft",
+        "flops": 1.080016680517632e+18,
+        "finished_at": "2026-12-15T22:45:58+00:00",
+        "run": "submission_4",
+        "model_tag": "submission_4_sft",
+        "step": 4125,
+        "tokens": 2162688000,
+        "mixture": "tinygsm:3.6430385,metamathqa:11.3527592,magicoder:23.2701115,smoltalk:1.8271600",
+        "parent": "base:submission_4:None",
+        "data": {
+          "sft": {
+            "tinygsm": "f7253d358440d3ef82aa0a6ed747c9dd78f1e1d93600ac40ec7dc317adc0e29f",
+            "metamathqa": "1fdb072cdec5bb5d8d6828afb5f072eff7a1534bb000bea9e7466200befcc579",
+            "magicoder": "bd343186f6f0b3fc79b635a5477bd30f25e3c72a57829f75343e7dfcc6eb301d",
+            "smoltalk": "55559448a783f7d17ee437191a4c2f741bc896c221723a45103bc64880bf6618"
+          }
+        }
+      }
+    ],
+    "train_flops": 2.879782659154772e+18
+  }
+}

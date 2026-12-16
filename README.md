@@ -6,6 +6,8 @@
 > [!NOTE]
 > This is a readme file from us, the students. The original one of the template has not been modified and can be found
 > under [README-original.md](README-original.md).
+> This readme focuses on the technical realization and how to replicate our experiments. For our findings and the
+> methodology, please refer to our [written report](submission/report.pdf).
 
 This repository contains the code of the EPFL CS-433 fall class for the project 2, where we chose to maximize LLM performance
 within limited compute. For the general structure of our approach, notably a detailed description of our methodology and the

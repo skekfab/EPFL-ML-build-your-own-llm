@@ -1,0 +1,90 @@
+{
+  "team": "Group 15",
+  "sources": [
+    {
+      "name": "codeparrot",
+      "kind": "pretrain",
+      "spec": {
+        "registry": "codeparrot",
+        "filter": "student_code.pretraining_experiments.filters.human_filter:codeparrot_filter",
+        "data_flops": 0
+      },
+      "train_docs": 319101,
+      "contaminated_removed": 0,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 20% of pretraining tokens"
+    },
+    {
+      "name": "finemath",
+      "kind": "pretrain",
+      "spec": {
+        "registry": "finemath",
+        "filter": "student_code.pretraining_experiments.filters.human_filter:finemath_filter",
+        "data_flops": 0
+      },
+      "train_docs": 2930453,
+      "contaminated_removed": 43,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 20% of pretraining tokens"
+    },
+    {
+      "name": "fineweb",
+      "kind": "pretrain",
+      "spec": {
+        "registry": "fineweb",
+        "filter": "student_code.pretraining_experiments.filters.human_filter:fineweb_filter",
+        "data_flops": 0
+      },
+      "train_docs": 5987796,
+      "contaminated_removed": 0,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 60% of pretraining tokens"
+    },
+    {
+      "name": "magicoder",
+      "kind": "sft",
+      "spec": {
+        "registry": "magicoder"
+      },
+      "train_docs": 37784,
+      "contaminated_removed": 0,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 25% of SFT tokens"
+    },
+    {
+      "name": "metamathqa",
+      "kind": "sft",
+      "spec": {
+        "registry": "metamathqa"
+      },
+      "train_docs": 233209,
+      "contaminated_removed": 0,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 25% of SFT tokens"
+    },
+    {
+      "name": "smoltalk",
+      "kind": "sft",
+      "spec": {
+        "registry": "smoltalk"
+      },
+      "train_docs": 459707,
+      "contaminated_removed": 5,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 25% of SFT tokens"
+    },
+    {
+      "name": "tinygsm",
+      "kind": "sft",
+      "spec": {
+        "registry": "tinygsm"
+      },
+      "train_docs": 679132,
+      "contaminated_removed": 1,
+      "data_flops": 0.0,
+      "how_used": "Accounts for 25% of SFT tokens"
+    }
+  ],
+  "notes": "In our final model we used human filtering with 60:20:20 mixture for pretraining, a 25:25:25:25 mixture based on the token counts for SFT, and no RL. For more details and explanation of the terms, please refer to the written report.",
+  "data_flops": 0.0
+}
